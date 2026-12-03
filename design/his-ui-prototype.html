@@ -1,0 +1,1458 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light" data-density="standard">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>澄心 HIS v2.1 — 高保真桌面端 UI 交互原型</title>
+<style>
+  /* ================= Design Tokens (对齐产品设计书 5.2 节) ================= */
+  :root {
+    --brand-primary: #2563EB;
+    --brand-primary-hover: #1D4ED8;
+    --brand-primary-soft: rgba(37, 99, 235, 0.10);
+    --brand-accent: #0D9488;
+    --brand-accent-soft: rgba(13, 148, 136, 0.10);
+
+    --bg-canvas: #F4F6FA;
+    --bg-surface: #FFFFFF;
+    --bg-subtle: #F8FAFC;
+    --bg-hover: #EFF4FB;
+    --border-default: #E3E8EF;
+    --border-strong: #CBD5E1;
+
+    --text-primary: #111827;
+    --text-secondary: #4B5563;
+    --text-tertiary: #9CA3AF;
+
+    --state-success: #16A34A;
+    --state-success-soft: rgba(22, 163, 74, 0.12);
+    --state-warning: #D97706;
+    --state-warning-soft: rgba(217, 119, 6, 0.12);
+    --state-danger: #DC2626;
+    --state-danger-soft: rgba(220, 38, 38, 0.12);
+    --clinical-critical: #B91C1C;
+
+    --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+    --shadow-md: 0 6px 20px rgba(15, 23, 42, 0.08);
+    --shadow-lg: 0 20px 48px rgba(15, 23, 42, 0.22);
+
+    --radius-sm: 6px;
+    --radius-md: 10px;
+    --radius-lg: 12px;
+
+    --row-height: 36px;
+    --cell-py: 8px;
+    --font-sans: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --font-mono: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+  }
+
+  [data-theme="dark"] {
+    --brand-primary: #3B82F6;
+    --brand-primary-hover: #60A5FA;
+    --brand-primary-soft: rgba(59, 130, 246, 0.18);
+    --brand-accent: #14B8A6;
+    --brand-accent-soft: rgba(20, 184, 166, 0.18);
+
+    --bg-canvas: #0B1220;
+    --bg-surface: #151E2E;
+    --bg-subtle: #1C2738;
+    --bg-hover: #233046;
+    --border-default: #2A3648;
+    --border-strong: #3B4A62;
+
+    --text-primary: #E6EAF0;
+    --text-secondary: #A3ADBD;
+    --text-tertiary: #6B7689;
+
+    --state-success: #22C55E;
+    --state-warning: #F59E0B;
+    --state-danger: #EF4444;
+    --clinical-critical: #EF4444;
+
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+    --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.4);
+    --shadow-lg: 0 24px 56px rgba(0, 0, 0, 0.65);
+  }
+
+  [data-density="compact"] { --row-height: 28px; --cell-py: 4px; }
+  [data-density="standard"] { --row-height: 36px; --cell-py: 8px; }
+  [data-density="comfortable"] { --row-height: 44px; --cell-py: 11px; }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; font-family: var(--font-sans); font-size: 13px; color: var(--text-primary); background: var(--bg-canvas); overflow: hidden; -webkit-font-smoothing: antialiased; }
+  .num { font-variant-numeric: tabular-nums; font-family: var(--font-sans); }
+  .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+  /* ================= Shell Layout ================= */
+  .app-shell { display: flex; flex-direction: column; height: 100vh; width: 100vw; }
+
+  .topbar {
+    height: 48px; min-height: 48px;
+    background: var(--bg-surface);
+    border-bottom: 1px solid var(--border-default);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 14px; gap: 12px; z-index: 20;
+  }
+  .topbar-left, .topbar-right { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; letter-spacing: -0.2px; white-space: nowrap; }
+  .brand-logo {
+    width: 28px; height: 28px; border-radius: 8px;
+    background: linear-gradient(135deg, #2563EB, #0D9488);
+    display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 14px;
+    box-shadow: 0 2px 8px rgba(37, 99, 235, 0.35);
+  }
+  .divider-v { width: 1px; height: 20px; background: var(--border-default); }
+
+  select.shell-select {
+    height: 30px; padding: 0 10px; border-radius: var(--radius-sm);
+    border: 1px solid var(--border-default); background: var(--bg-subtle);
+    color: var(--text-primary); font-size: 12.5px; cursor: pointer; outline: none;
+  }
+  select.shell-select:focus { border-color: var(--brand-primary); }
+
+  .cmd-trigger {
+    flex: 0 1 320px; width: 280px; height: 32px;
+    background: var(--bg-subtle); border: 1px solid var(--border-default);
+    border-radius: var(--radius-sm); padding: 0 10px;
+    display: flex; align-items: center; justify-content: space-between;
+    color: var(--text-tertiary); font-size: 12.5px; cursor: pointer;
+    transition: border-color .15s, background .15s;
+  }
+  .cmd-trigger:hover { border-color: var(--brand-primary); color: var(--text-secondary); }
+  .kbd {
+    font-family: var(--font-mono); font-size: 11px; padding: 1px 5px;
+    border-radius: 4px; background: var(--bg-surface); border: 1px solid var(--border-default);
+    color: var(--text-secondary);
+  }
+
+  .icon-btn {
+    height: 32px; padding: 0 10px; border-radius: var(--radius-sm);
+    border: 1px solid var(--border-default); background: var(--bg-surface);
+    color: var(--text-secondary); font-size: 12px; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+    transition: all .15s;
+  }
+  .icon-btn:hover { background: var(--bg-hover); color: var(--text-primary); border-color: var(--border-strong); }
+
+  .critical-btn {
+    background: var(--state-danger-soft); border-color: rgba(220,38,38,.35); color: var(--clinical-critical);
+    font-weight: 600; animation: pulseCrit 1.8s infinite;
+  }
+  @keyframes pulseCrit {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.42); }
+    60% { box-shadow: 0 0 0 6px rgba(220, 38, 38, 0); }
+  }
+  .critical-btn.cleared { animation: none; background: var(--bg-subtle); border-color: var(--border-default); color: var(--text-tertiary); }
+
+  .user-chip {
+    display: flex; align-items: center; gap: 7px; padding: 3px 10px 3px 4px;
+    border-radius: 999px; background: var(--bg-subtle); border: 1px solid var(--border-default);
+    font-size: 12px; font-weight: 500; white-space: nowrap;
+  }
+  .avatar {
+    width: 24px; height: 24px; border-radius: 50%; background: var(--brand-primary);
+    color: #fff; font-size: 11px; font-weight: 700; display: grid; place-items: center;
+  }
+
+  /* Body: Sidebar + Workspace */
+  .shell-body { flex: 1; display: flex; min-height: 0; overflow: hidden; }
+
+  .sidebar {
+    width: 192px; min-width: 192px; background: var(--bg-surface);
+    border-right: 1px solid var(--border-default);
+    display: flex; flex-direction: column; justify-content: space-between;
+    padding: 10px 8px; transition: width .18s ease, min-width .18s ease;
+  }
+  .sidebar.collapsed { width: 58px; min-width: 58px; }
+  .sidebar.collapsed .nav-label, .sidebar.collapsed .nav-section, .sidebar.collapsed .nav-badge { display: none; }
+  .nav-section { font-size: 11px; font-weight: 600; color: var(--text-tertiary); padding: 8px 10px 4px; letter-spacing: 0.4px; }
+  .nav-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 10px; border-radius: var(--radius-sm);
+    color: var(--text-secondary); cursor: pointer; font-weight: 500;
+    margin-bottom: 2px; transition: all .15s; position: relative;
+  }
+  .nav-item:hover { background: var(--bg-hover); color: var(--text-primary); }
+  .nav-item.active { background: var(--brand-primary-soft); color: var(--brand-primary); font-weight: 600; }
+  .nav-item.active::before {
+    content: ""; position: absolute; left: 0; top: 7px; bottom: 7px; width: 3px;
+    border-radius: 0 3px 3px 0; background: var(--brand-primary);
+  }
+  .nav-icon { font-size: 16px; width: 20px; text-align: center; flex-shrink: 0; }
+  .nav-badge {
+    margin-left: auto; font-size: 11px; padding: 1px 6px; border-radius: 999px;
+    background: var(--state-danger-soft); color: var(--state-danger); font-weight: 600;
+  }
+
+  .workspace-wrap { flex: 1; display: flex; flex-direction: column; min-width: 0; overflow: hidden; }
+  .tabstrip {
+    height: 36px; min-height: 36px; background: var(--bg-canvas);
+    border-bottom: 1px solid var(--border-default);
+    display: flex; align-items: flex-end; padding: 0 12px; gap: 4px;
+  }
+  .ws-tab {
+    height: 30px; padding: 0 14px; border-radius: 8px 8px 0 0;
+    display: flex; align-items: center; gap: 8px; font-size: 12.5px;
+    color: var(--text-secondary); cursor: pointer; border: 1px solid transparent; border-bottom: none;
+    transition: all .15s;
+  }
+  .ws-tab:hover { background: var(--bg-hover); color: var(--text-primary); }
+  .ws-tab.active {
+    background: var(--bg-surface); color: var(--brand-primary); font-weight: 600;
+    border-color: var(--border-default); position: relative; top: 1px;
+  }
+
+  .workspace { flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
+  .view-panel { display: none; flex: 1; min-height: 0; overflow: hidden; }
+  .view-panel.active { display: flex; }
+
+  .statusbar {
+    height: 28px; min-height: 28px; background: var(--bg-surface);
+    border-top: 1px solid var(--border-default);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 14px; font-size: 11.5px; color: var(--text-tertiary);
+  }
+  .status-group { display: flex; align-items: center; gap: 14px; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; margin-right: 4px; }
+  .dot-green { background: var(--state-success); }
+
+  /* ================= Common UI Components ================= */
+  .card {
+    background: var(--bg-surface); border: 1px solid var(--border-default);
+    border-radius: var(--radius-md); box-shadow: var(--shadow-sm);
+  }
+  .btn {
+    height: 32px; padding: 0 14px; border-radius: var(--radius-sm);
+    border: 1px solid var(--border-default); background: var(--bg-surface);
+    color: var(--text-primary); font-size: 12.5px; font-weight: 500;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: all .15s;
+  }
+  .btn:hover { background: var(--bg-hover); }
+  .btn-primary { background: var(--brand-primary); border-color: var(--brand-primary); color: #fff; }
+  .btn-primary:hover { background: var(--brand-primary-hover); }
+  .btn-accent { background: var(--brand-accent); border-color: var(--brand-accent); color: #fff; }
+  .btn-danger { background: var(--state-danger); border-color: var(--state-danger); color: #fff; }
+
+  .pill {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 2px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 600; white-space: nowrap;
+  }
+  .pill-blue { background: var(--brand-primary-soft); color: var(--brand-primary); }
+  .pill-teal { background: var(--brand-accent-soft); color: var(--brand-accent); }
+  .pill-green { background: var(--state-success-soft); color: var(--state-success); }
+  .pill-amber { background: var(--state-warning-soft); color: var(--state-warning); }
+  .pill-red { background: var(--state-danger-soft); color: var(--state-danger); }
+  .pill-allergy { background: #DC2626; color: #FFFFFF; }
+
+  /* ================= PatientBanner (全系统统一) ================= */
+  .patient-banner {
+    background: var(--bg-surface); border-bottom: 1px solid var(--border-default);
+    padding: 10px 16px; display: flex; align-items: center; justify-content: space-between;
+    gap: 12px; flex-wrap: wrap;
+  }
+  .pb-main { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .pb-name { font-size: 17px; font-weight: 700; color: var(--text-primary); }
+  .pb-meta { font-size: 12.5px; color: var(--text-secondary); display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+  /* ================= View 1: 门诊医生站 ================= */
+  .op-layout { display: flex; flex: 1; min-height: 0; width: 100%; }
+  .op-queue {
+    width: 248px; min-width: 248px; background: var(--bg-surface);
+    border-right: 1px solid var(--border-default); display: flex; flex-direction: column;
+  }
+  .queue-header { padding: 10px 12px; border-bottom: 1px solid var(--border-default); display: flex; gap: 6px; }
+  .q-tab {
+    flex: 1; height: 28px; border-radius: var(--radius-sm); border: none;
+    background: var(--bg-subtle); color: var(--text-secondary); font-size: 12px; font-weight: 600; cursor: pointer;
+  }
+  .q-tab.active { background: var(--brand-primary); color: #fff; }
+  .queue-list { flex: 1; overflow-y: auto; padding: 6px; }
+  .q-item {
+    padding: 9px 10px; border-radius: var(--radius-sm); cursor: pointer;
+    border: 1px solid transparent; margin-bottom: 4px; transition: all .12s;
+  }
+  .q-item:hover { background: var(--bg-hover); }
+  .q-item.active { background: var(--brand-primary-soft); border-color: rgba(37,99,235,.35); }
+  .q-item-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 3px; }
+  .queue-footer { padding: 10px; border-top: 1px solid var(--border-default); display: flex; gap: 6px; }
+
+  .op-main { flex: 1; display: flex; flex-direction: column; min-width: 0; background: var(--bg-canvas); }
+  .subtabs {
+    display: flex; gap: 4px; padding: 10px 16px 0; border-bottom: 1px solid var(--border-default);
+    background: var(--bg-surface);
+  }
+  .subtab {
+    padding: 8px 14px; font-size: 13px; font-weight: 600; color: var(--text-secondary);
+    border-bottom: 2px solid transparent; cursor: pointer;
+  }
+  .subtab.active { color: var(--brand-primary); border-bottom-color: var(--brand-primary); }
+
+  .op-content { flex: 1; overflow-y: auto; padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; }
+  .form-grid { display: grid; grid-template-columns: 88px 1fr; gap: 10px 12px; align-items: start; }
+  .form-label { font-size: 12.5px; color: var(--text-secondary); font-weight: 600; padding-top: 7px; text-align: right; }
+  .input-box, .textarea-box {
+    width: 100%; border: 1px solid var(--border-default); border-radius: var(--radius-sm);
+    background: var(--bg-subtle); color: var(--text-primary); font-family: inherit; font-size: 13px;
+    padding: 7px 10px; outline: none; transition: border-color .15s;
+  }
+  .input-box:focus, .textarea-box:focus { border-color: var(--brand-primary); background: var(--bg-surface); }
+  .textarea-box { resize: vertical; min-height: 54px; line-height: 1.5; }
+
+  .rx-search-wrap { position: relative; }
+  .rx-dropdown {
+    position: absolute; top: 38px; left: 0; right: 0; z-index: 30;
+    background: var(--bg-surface); border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md); box-shadow: var(--shadow-lg);
+    overflow: hidden; display: none;
+  }
+  .rx-dropdown.open { display: block; }
+  .rx-opt {
+    padding: 9px 12px; display: flex; align-items: center; justify-content: space-between;
+    cursor: pointer; border-bottom: 1px solid var(--border-default); font-size: 12.5px;
+  }
+  .rx-opt:last-child { border-bottom: none; }
+  .rx-opt:hover { background: var(--bg-hover); }
+
+  table.his-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  table.his-table th {
+    text-align: left; padding: var(--cell-py) 10px; background: var(--bg-subtle);
+    color: var(--text-secondary); font-weight: 600; border-bottom: 1px solid var(--border-default);
+    white-space: nowrap;
+  }
+  table.his-table td {
+    padding: var(--cell-py) 10px; border-bottom: 1px solid var(--border-default);
+    height: var(--row-height); vertical-align: middle;
+  }
+  table.his-table tbody tr:hover { background: var(--bg-hover); }
+
+  .action-bar {
+    height: 48px; min-height: 48px; background: var(--bg-surface);
+    border-top: 1px solid var(--border-default); padding: 0 16px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+
+  .op-context {
+    width: 288px; min-width: 288px; background: var(--bg-surface);
+    border-left: 1px solid var(--border-default); padding: 12px; overflow-y: auto;
+    display: flex; flex-direction: column; gap: 12px;
+  }
+  .ctx-title { font-size: 12px; font-weight: 700; color: var(--text-secondary); margin-bottom: 6px; display: flex; justify-content: space-between; }
+
+  /* ================= View 2: 病区护士站床位卡 ================= */
+  .nurse-layout { display: flex; flex-direction: column; flex: 1; min-height: 0; width: 100%; }
+  .stat-strip {
+    background: var(--bg-surface); border-bottom: 1px solid var(--border-default);
+    padding: 10px 16px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  }
+  .filter-chip {
+    padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border-default);
+    background: var(--bg-subtle); color: var(--text-secondary); font-size: 12.5px; font-weight: 600;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: all .15s;
+  }
+  .filter-chip:hover { border-color: var(--brand-primary); color: var(--brand-primary); }
+  .filter-chip.active { background: var(--brand-primary); border-color: var(--brand-primary); color: #fff; }
+
+  .nurse-body { flex: 1; display: flex; min-height: 0; overflow: hidden; }
+  .bed-grid-wrap { flex: 1; overflow-y: auto; padding: 14px 16px; }
+  .bed-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+  .bed-card {
+    background: var(--bg-surface); border: 1px solid var(--border-default);
+    border-radius: var(--radius-md); padding: 12px 12px 10px 15px;
+    position: relative; cursor: pointer; transition: all .15s; overflow: hidden;
+    box-shadow: var(--shadow-sm);
+  }
+  .bed-card:hover { transform: translateY(-1px); box-shadow: var(--shadow-md); border-color: var(--border-strong); }
+  .bed-card.selected { border-color: var(--brand-primary); box-shadow: 0 0 0 2px var(--brand-primary-soft); }
+  .bed-card::before {
+    content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px;
+  }
+  .care-0::before { background: #DC2626; } /* 特级 */
+  .care-1::before { background: #EC4899; } /* 一级 */
+  .care-2::before { background: #2563EB; } /* 二级 */
+  .care-3::before { background: #16A34A; } /* 三级 */
+  .care-empty::before { background: var(--border-strong); }
+
+  .nurse-drawer {
+    width: 340px; min-width: 340px; background: var(--bg-surface);
+    border-left: 1px solid var(--border-default); display: flex; flex-direction: column;
+  }
+  .exec-item {
+    padding: 10px 12px; border: 1px solid var(--border-default); border-radius: var(--radius-sm);
+    margin-bottom: 8px; background: var(--bg-subtle);
+  }
+  .exec-item.done { opacity: 0.65; }
+
+  /* ================= View 3: PACS 阅片台 (强制读片暗色) ================= */
+  .pacs-layout {
+    flex: 1; display: flex; width: 100%; min-height: 0;
+    background: #05080F; color: #E6EAF0;
+  }
+  .pacs-thumbs {
+    width: 148px; min-width: 148px; background: #0E1525; border-right: 1px solid #1E293B;
+    padding: 10px 8px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px;
+  }
+  .series-card {
+    background: #151E2E; border: 1px solid #2A3648; border-radius: 8px; padding: 8px;
+    cursor: pointer; transition: border-color .15s;
+  }
+  .series-card.active { border-color: #3B82F6; background: #1A2842; }
+  .pacs-stage { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+  .pacs-toolbar {
+    height: 44px; background: #151E2E; border-bottom: 1px solid #2A3648;
+    padding: 0 12px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  }
+  .pacs-btn {
+    height: 28px; padding: 0 10px; border-radius: 5px; border: 1px solid #334155;
+    background: #1E293B; color: #CBD5E1; font-size: 12px; cursor: pointer;
+  }
+  .pacs-btn:hover, .pacs-btn.active { background: #2563EB; border-color: #3B82F6; color: #fff; }
+  .pacs-viewport {
+    flex: 1; position: relative; background: #000; display: grid; place-items: center;
+    overflow: hidden; user-select: none;
+  }
+  .dicom-overlay {
+    position: absolute; font-family: var(--font-mono); font-size: 11.5px; line-height: 1.5;
+    color: #93C5FD; pointer-events: none; text-shadow: 0 1px 2px #000;
+  }
+  .ov-tl { top: 12px; left: 14px; }
+  .ov-tr { top: 12px; right: 14px; text-align: right; }
+  .ov-bl { bottom: 12px; left: 14px; }
+  .ov-br { bottom: 12px; right: 14px; text-align: right; }
+
+  .pacs-report {
+    width: 340px; min-width: 340px; background: #0E1525; border-left: 1px solid #1E293B;
+    display: flex; flex-direction: column; padding: 14px; gap: 10px; overflow-y: auto;
+  }
+  .pacs-textarea {
+    width: 100%; background: #151E2E; border: 1px solid #2A3648; border-radius: 6px;
+    color: #E6EAF0; font-family: inherit; font-size: 12.5px; padding: 8px 10px; line-height: 1.6;
+    resize: vertical; outline: none;
+  }
+  .pacs-textarea:focus { border-color: #3B82F6; }
+
+  /* ================= View 4: 院长运营驾驶舱 ================= */
+  .bi-layout { flex: 1; overflow-y: auto; padding: 16px 20px; display: flex; flex-direction: column; gap: 14px; width: 100%; }
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+  .kpi-card {
+    background: var(--bg-surface); border: 1px solid var(--border-default);
+    border-radius: var(--radius-md); padding: 14px 16px; box-shadow: var(--shadow-sm);
+  }
+  .kpi-label { font-size: 12px; color: var(--text-secondary); font-weight: 500; }
+  .kpi-val { font-size: 26px; font-weight: 700; margin: 6px 0 4px; letter-spacing: -0.5px; }
+  .bi-charts { display: grid; grid-template-columns: 1.45fr 1fr; gap: 14px; }
+  @media (max-width: 980px) { .bi-charts { grid-template-columns: 1fr; } .op-context { display: none; } }
+
+  /* ================= Modals & Toast ================= */
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); backdrop-filter: blur(3px);
+    display: none; align-items: center; justify-content: center; z-index: 100; padding: 16px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-box {
+    width: 100%; max-width: 520px; background: var(--bg-surface);
+    border: 1px solid var(--border-default); border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-lg); overflow: hidden;
+  }
+  .modal-head { padding: 14px 18px; border-bottom: 1px solid var(--border-default); display: flex; align-items: center; justify-content: space-between; font-weight: 700; font-size: 14.5px; }
+  .modal-body { padding: 16px 18px; }
+  .modal-foot { padding: 12px 18px; border-top: 1px solid var(--border-default); display: flex; justify-content: flex-end; gap: 8px; background: var(--bg-subtle); }
+
+  .toast {
+    position: fixed; top: 60px; right: 18px; z-index: 200;
+    background: var(--bg-surface); border: 1px solid var(--border-strong);
+    border-left: 4px solid var(--brand-primary); border-radius: var(--radius-sm);
+    padding: 10px 14px; box-shadow: var(--shadow-lg); font-size: 12.5px; font-weight: 500;
+    opacity: 0; transform: translateY(-8px); pointer-events: none; transition: all .2s;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <!-- ================= 顶栏 48px ================= -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="brand">
+        <div class="brand-logo">澄</div>
+        <span>澄心 HIS</span>
+      </div>
+      <div class="divider-v"></div>
+      <select class="shell-select" id="campusSelect" title="切换院区（一院多区）">
+        <option value="all">主院区（总部）</option>
+        <option value="east">东院区（新院）</option>
+        <option value="south">城南院区</option>
+      </select>
+      <select class="shell-select" id="deptSelect" title="切换工作科室">
+        <option>心内科门诊</option>
+        <option>心内科一病区</option>
+        <option>医学影像科</option>
+        <option>院长办公室</option>
+      </select>
+    </div>
+
+    <div class="cmd-trigger" id="openCmdBtn" title="快捷键 Ctrl+K">
+      <span>🔍 搜索患者 / 功能 / 字典…</span>
+      <span class="kbd">Ctrl+K</span>
+    </div>
+
+    <div class="topbar-right">
+      <button class="icon-btn critical-btn" id="critBtn" title="未处置危急值，点击处置">
+        ⚠ 危急值 <span class="num" id="critCount">1</span>
+      </button>
+      <select class="shell-select" id="densitySelect" title="界面密度">
+        <option value="compact">紧凑 28px</option>
+        <option value="standard" selected>标准 36px</option>
+        <option value="comfortable">舒适 44px</option>
+      </select>
+      <button class="icon-btn" id="themeBtn" title="切换浅色 / 暗色主题">🌙 暗色</button>
+      <div class="user-chip">
+        <div class="avatar">张</div>
+        <span>张明 · 主任医师</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- ================= 主体 ================= -->
+  <div class="shell-body">
+    <aside class="sidebar" id="sidebar">
+      <div>
+        <div class="nav-section">临床工作站</div>
+        <div class="nav-item active" data-view="op">
+          <span class="nav-icon">🩺</span>
+          <span class="nav-label">门诊医生站</span>
+          <span class="nav-badge num">12</span>
+        </div>
+        <div class="nav-item" data-view="nurse">
+          <span class="nav-icon">🛏️</span>
+          <span class="nav-label">病区护士站</span>
+          <span class="nav-badge num" id="nursePendingBadge">5</span>
+        </div>
+        <div class="nav-section">医技与影像</div>
+        <div class="nav-item" data-view="pacs">
+          <span class="nav-icon">🩻</span>
+          <span class="nav-label">PACS 阅片台</span>
+        </div>
+        <div class="nav-section">医院运营</div>
+        <div class="nav-item" data-view="bi">
+          <span class="nav-icon">📊</span>
+          <span class="nav-label">院长驾驶舱</span>
+        </div>
+      </div>
+      <div class="nav-item" id="toggleSidebarBtn" title="折叠 / 展开导航">
+        <span class="nav-icon">⇔</span>
+        <span class="nav-label">收起侧栏</span>
+      </div>
+    </aside>
+
+    <div class="workspace-wrap">
+      <div class="tabstrip" id="tabstrip">
+        <div class="ws-tab active" data-view="op">🩺 门诊医生站 · 王建国</div>
+        <div class="ws-tab" data-view="nurse">🛏️ 心内科一病区 · 床位卡</div>
+        <div class="ws-tab" data-view="pacs">🩻 PACS · CT胸部平扫</div>
+        <div class="ws-tab" data-view="bi">📊 院长运营驾驶舱</div>
+      </div>
+
+      <main class="workspace">
+        <!-- ========== 1. 门诊医生站 ========== -->
+        <section class="view-panel active" id="view-op">
+          <div class="op-layout">
+            <div class="op-queue">
+              <div class="queue-header">
+                <button class="q-tab active" id="qWaitBtn">候诊 (3)</button>
+                <button class="q-tab" id="qDoneBtn">已诊 (18)</button>
+              </div>
+              <div class="queue-list" id="queueList"></div>
+              <div class="queue-footer">
+                <button class="btn btn-primary" style="flex:1;justify-content:center" id="callNextBtn">F9 叫下一位</button>
+                <button class="btn" id="passBtn">F10 过号</button>
+              </div>
+            </div>
+
+            <div class="op-main">
+              <div class="patient-banner" id="opBanner"></div>
+              <div class="subtabs">
+                <div class="subtab active">门诊病历 & 处方</div>
+                <div class="subtab" onclick="showToast('已切换至检验检查申请（LIS / RIS 一体化开单）')">检验检查申请</div>
+                <div class="subtab" onclick="showToast('已调阅结构化 EMR 历次就诊（360 视图）')">患者 360 视图</div>
+              </div>
+
+              <div class="op-content">
+                <div class="card" style="padding:14px">
+                  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+                    <strong style="font-size:13.5px">门诊病历摘要（WS 445 结构化）</strong>
+                    <span class="pill pill-teal">模板：冠心病复诊标准模板</span>
+                  </div>
+                  <div class="form-grid">
+                    <label class="form-label">主诉</label>
+                    <input class="input-box" id="opChief" value="反复胸闷、心悸 3 月，活动后加重 1 周" />
+                    <label class="form-label">现病史</label>
+                    <textarea class="textarea-box" id="opHpi">患者3月前无明显诱因出现活动后胸闷，休息3-5分钟可缓解；近1周发作频次增加，无放射痛及大汗。院外规律服用阿司匹林。今日来我院心内科门诊复诊。</textarea>
+                    <label class="form-label">临床诊断</label>
+                    <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+                      <span class="pill pill-blue">主诊断 · I20.000 不稳定型心绞痛</span>
+                      <span class="pill pill-amber">I10.x00 原发性高血压（2级）</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="card" style="padding:14px">
+                  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:10px;flex-wrap:wrap">
+                    <strong style="font-size:13.5px">西药 / 中成药处方（实时合理用药审查）</strong>
+                    <div class="rx-search-wrap" style="width:320px;max-width:100%">
+                      <input class="input-box" id="drugSearch" placeholder="输入药品拼音码加药（试试：asp / amxl / atf）" autocomplete="off" />
+                      <div class="rx-dropdown" id="drugDropdown"></div>
+                    </div>
+                  </div>
+                  <table class="his-table">
+                    <thead>
+                      <tr>
+                        <th>药品名称 / 规格</th>
+                        <th>单次剂量</th>
+                        <th>用法 / 频次</th>
+                        <th>总量</th>
+                        <th style="text-align:right">金额 (¥)</th>
+                        <th>库存 / 审方</th>
+                        <th></th>
+                      </tr>
+                    </thead>
+                    <tbody id="rxTableBody"></tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div class="action-bar">
+                <div style="display:flex;gap:8px;align-items:center">
+                  <button class="btn" onclick="showToast('F2 草稿已保存（本地 + 服务端双写）')">F2 保存</button>
+                  <button class="btn btn-primary" onclick="showToast('F5 处方已 SM2 电子签名提交，推送至门诊收费与药房预占库存')">F5 签名并提交</button>
+                  <button class="btn" onclick="showToast('F8 正在调用 QuestPDF 生成处方笺静默打印…')">F8 打印处方</button>
+                </div>
+                <div class="num" style="font-size:14px;font-weight:700">
+                  处方合计：<span style="color:var(--brand-primary);font-size:18px" id="rxTotal">¥ 0.00</span>
+                </div>
+              </div>
+            </div>
+
+            <aside class="op-context">
+              <div class="card" style="padding:12px">
+                <div class="ctx-title"><span>近期检验异常（LIS）</span><span class="pill pill-red">2 项异常</span></div>
+                <div style="font-size:12px;display:flex;flex-direction:column;gap:7px">
+                  <div style="display:flex;justify-content:space-between">
+                    <span>低密度脂蛋白 LDL-C</span>
+                    <strong class="num" style="color:var(--state-danger)">4.28 ↑ mmol/L</strong>
+                  </div>
+                  <div style="display:flex;justify-content:space-between">
+                    <span>超敏肌钙蛋白 hs-cTnI</span>
+                    <strong class="num" style="color:var(--state-success)">0.012 ng/mL</strong>
+                  </div>
+                  <div style="display:flex;justify-content:space-between">
+                    <span>空腹血糖 GLU</span>
+                    <strong class="num" style="color:var(--state-warning)">6.85 ↑ mmol/L</strong>
+                  </div>
+                </div>
+              </div>
+
+              <div class="card" style="padding:12px">
+                <div class="ctx-title"><span>历次就诊记录（跨院区共享）</span></div>
+                <div style="font-size:12px;display:flex;flex-direction:column;gap:8px;color:var(--text-secondary)">
+                  <div style="padding-bottom:8px;border-bottom:1px solid var(--border-default)">
+                    <div style="color:var(--text-primary);font-weight:600">2026-11-12 · 主院区心内科</div>
+                    <div>不稳定型心绞痛 · 门诊处方 3 味</div>
+                  </div>
+                  <div>
+                    <div style="color:var(--text-primary);font-weight:600">2026-08-20 · 东院区放射科</div>
+                    <div>冠状动脉 CTA：前降支近段中度狭窄</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="card" style="padding:12px">
+                <div class="ctx-title"><span>常用协定处方组套</span></div>
+                <button class="btn" style="width:100%;justify-content:space-between;margin-bottom:6px" onclick="addDrugByCode('atf')">
+                  <span>+ 冠心病二级预防组套</span><span class="kbd">Alt+1</span>
+                </button>
+                <button class="btn" style="width:100%;justify-content:space-between" onclick="addDrugByCode('amxl')">
+                  <span>+ 测试过敏拦截（阿莫西林）</span><span class="pill pill-red">触发拦截</span>
+                </button>
+              </div>
+            </aside>
+          </div>
+        </section>
+
+        <!-- ========== 2. 病区护士站床位卡 ========== -->
+        <section class="view-panel" id="view-nurse">
+          <div class="nurse-layout">
+            <div class="stat-strip" id="nurseFilters">
+              <button class="filter-chip active" data-filter="all">全部床位 <span class="num">8</span></button>
+              <button class="filter-chip" data-filter="critical">病危 / 病重 <span class="num">2</span></button>
+              <button class="filter-chip" data-filter="care1">特级 / 一级护理 <span class="num">4</span></button>
+              <button class="filter-chip" data-filter="pending">待执行医嘱 <span class="num">4</span></button>
+              <button class="filter-chip" data-filter="debt">欠费预警 <span class="num">2</span></button>
+              <div style="margin-left:auto;display:flex;gap:12px;font-size:11.5px;color:var(--text-secondary)">
+                <span><span class="dot" style="background:#DC2626"></span>特级</span>
+                <span><span class="dot" style="background:#EC4899"></span>一级</span>
+                <span><span class="dot" style="background:#2563EB"></span>二级</span>
+                <span><span class="dot" style="background:#16A34A"></span>三级</span>
+              </div>
+            </div>
+            <div class="nurse-body">
+              <div class="bed-grid-wrap">
+                <div class="bed-grid" id="bedGrid"></div>
+              </div>
+              <aside class="nurse-drawer" id="nurseDrawer"></aside>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========== 3. PACS 阅片台 ========== -->
+        <section class="view-panel" id="view-pacs">
+          <div class="pacs-layout">
+            <div class="pacs-thumbs">
+              <div style="font-size:11.5px;color:#94A3B8;font-weight:600;padding:2px 4px">序列列表 (3)</div>
+              <div class="series-card active" onclick="selectSeries(this, '肺窗薄层 1.25mm', 1500, -600)">
+                <div style="height:68px;background:#000;border-radius:4px;display:grid;place-items:center;color:#60A5FA;font-size:11px;margin-bottom:6px">CT Axial · 64幅</div>
+                <div style="font-size:11.5px;font-weight:600">胸部薄层平扫</div>
+                <div style="font-size:11px;color:#94A3B8">S2 · 1.25mm</div>
+              </div>
+              <div class="series-card" onclick="selectSeries(this, '纵隔窗 5.0mm', 350, 40)">
+                <div style="height:68px;background:#000;border-radius:4px;display:grid;place-items:center;color:#94A3B8;font-size:11px;margin-bottom:6px">CT Med · 48幅</div>
+                <div style="font-size:11.5px;font-weight:600">纵隔软组织窗</div>
+                <div style="font-size:11px;color:#94A3B8">S3 · 5.0mm</div>
+              </div>
+              <div class="series-card" onclick="selectSeries(this, '骨窗重建', 2000, 300)">
+                <div style="height:68px;background:#000;border-radius:4px;display:grid;place-items:center;color:#94A3B8;font-size:11px;margin-bottom:6px">CT Bone · 64幅</div>
+                <div style="font-size:11.5px;font-weight:600">胸廓骨窗</div>
+                <div style="font-size:11px;color:#94A3B8">S4 · 骨算法</div>
+              </div>
+            </div>
+
+            <div class="pacs-stage">
+              <div class="pacs-toolbar">
+                <button class="pacs-btn active" onclick="setPreset(1500, -600, this)">肺窗</button>
+                <button class="pacs-btn" onclick="setPreset(350, 40, this)">纵隔窗</button>
+                <button class="pacs-btn" onclick="setPreset(2000, 300, this)">骨窗</button>
+                <button class="pacs-btn" id="invertBtn" onclick="toggleInvert()">反色</button>
+                <button class="pacs-btn" id="measureBtn" onclick="toggleMeasure()">📏 测距标尺</button>
+                <span style="font-size:11.5px;color:#94A3B8;margin-left:8px">层号</span>
+                <input type="range" id="sliceSlider" min="1" max="64" value="28" style="width:110px;accent-color:#3B82F6" />
+                <span class="mono" style="font-size:11.5px;color:#93C5FD" id="sliceLabel">28 / 64</span>
+                <span style="font-size:11.5px;color:#64748B;margin-left:auto">提示：在影像上按住左键拖动可调窗宽/窗位</span>
+              </div>
+              <div class="pacs-viewport" id="pacsViewport">
+                <canvas id="dicomCanvas" width="520" height="520" style="max-width:100%;max-height:100%;cursor:crosshair"></canvas>
+                <div class="dicom-overlay ov-tl">
+                  <div>CHENXIN HOSPITAL · 主院区</div>
+                  <div>LI WEI / M / 58Y · ID: 1008492</div>
+                  <div>ACC: RIS202612030041</div>
+                </div>
+                <div class="dicom-overlay ov-tr">
+                  <div>CT CHEST PLAIN</div>
+                  <div id="ovSeries">肺窗薄层 1.25mm</div>
+                  <div>2026-12-03 10:18:42</div>
+                </div>
+                <div class="dicom-overlay ov-bl">
+                  <div id="ovWWWL">WW: 1500  WL: -600</div>
+                  <div id="ovSlice">Img: 28/64  Thick: 1.25mm</div>
+                </div>
+                <div class="dicom-overlay ov-br">
+                  <div>120 kV · 180 mAs</div>
+                  <div>FOV: 360mm · 512×512</div>
+                </div>
+              </div>
+            </div>
+
+            <aside class="pacs-report">
+              <div style="display:flex;justify-content:space-between;align-items:center">
+                <strong style="font-size:14px">结构化影像报告（RIS）</strong>
+                <span class="pill pill-amber">待双签审核</span>
+              </div>
+              <div style="font-size:11.5px;color:#94A3B8">患者：李伟 男 58岁 · 胸外科住院 · 临床诊断：肺结节待查</div>
+              <div>
+                <div style="font-size:12px;color:#94A3B8;margin-bottom:4px">影像所见</div>
+                <textarea class="pacs-textarea" rows="6">双肺纹理清晰，右肺上叶尖后段见一类圆形磨玻璃密度结节（Img 28），大小约 9.2mm × 7.8mm，边界欠清，可见微血管穿行。气管及主支气管通畅，纵隔内未见明显肿大淋巴结，双侧胸腔未见积液。</textarea>
+              </div>
+              <div>
+                <div style="font-size:12px;color:#94A3B8;margin-bottom:4px">诊断意见</div>
+                <textarea class="pacs-textarea" rows="3">1. 右肺上叶尖后段磨玻璃结节（约 9.2mm），Lung-RADS 4A 类，建议结合临床 3 个月复查或胸外科会诊。
+2. 纵隔及胸膜未见明显异常。</textarea>
+              </div>
+              <div style="display:flex;align-items:center;justify-content:space-between;font-size:12px;color:#94A3B8">
+                <label style="display:flex;align-items:center;gap:6px;cursor:pointer">
+                  <input type="checkbox" checked /> 阳性结果标记
+                </label>
+                <label style="display:flex;align-items:center;gap:6px;cursor:pointer;color:#F87171">
+                  <input type="checkbox" /> 触发影像危急值
+                </label>
+              </div>
+              <div style="margin-top:auto;display:flex;gap:8px">
+                <button class="btn btn-primary" style="flex:1;justify-content:center" onclick="showToast('影像报告已完成 SM2 审核双签并发布至医生站！')">SM2 审核发布</button>
+                <button class="pacs-btn" style="height:32px" onclick="showToast('已标记 Img 28 为关键图像（Key Image）')">标记关键图</button>
+              </div>
+            </aside>
+          </div>
+        </section>
+
+        <!-- ========== 4. 院长运营驾驶舱 ========== -->
+        <section class="view-panel" id="view-bi">
+          <div class="bi-layout">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+              <div>
+                <h2 style="font-size:18px;font-weight:700">全院实时运营驾驶舱（<span id="biCampusTitle">全院三院区汇总</span>）</h2>
+                <div style="font-size:12px;color:var(--text-secondary);margin-top:2px">数据来源：analytics 预聚合宽表 · 实时增量刷新（2026-12-03 14:55）</div>
+              </div>
+              <div style="display:flex;gap:6px">
+                <button class="filter-chip active" onclick="switchBiCampus('all', this)">全院汇总</button>
+                <button class="filter-chip" onclick="switchBiCampus('main', this)">主院区</button>
+                <button class="filter-chip" onclick="switchBiCampus('east', this)">东院区</button>
+              </div>
+            </div>
+
+            <div class="kpi-grid" id="kpiGrid"></div>
+
+            <div class="bi-charts">
+              <div class="card" style="padding:16px">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+                  <strong style="font-size:13.5px">近 7 日门急诊人次与全院收入趋势</strong>
+                  <div style="font-size:11.5px;color:var(--text-secondary);display:flex;gap:12px">
+                    <span><span class="dot" style="background:var(--brand-primary)"></span>收入（万元）</span>
+                    <span><span class="dot" style="background:var(--brand-accent)"></span>门急诊（百人次）</span>
+                  </div>
+                </div>
+                <svg id="trendSvg" viewBox="0 0 560 190" style="width:100%;height:190px;display:block"></svg>
+              </div>
+
+              <div class="card" style="padding:16px">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+                  <strong style="font-size:13.5px">重点科室当日收入排行（万元）</strong>
+                  <span class="pill pill-blue">Top 5</span>
+                </div>
+                <div id="deptRank" style="display:flex;flex-direction:column;gap:12px"></div>
+              </div>
+            </div>
+
+            <div class="card" style="padding:14px 16px">
+              <strong style="font-size:13.5px;display:block;margin-bottom:10px">一院多区核心运营指标对比（同一法人分院区核算）</strong>
+              <table class="his-table">
+                <thead>
+                  <tr>
+                    <th>院区</th>
+                    <th style="text-align:right">门急诊人次</th>
+                    <th style="text-align:right">在院人数</th>
+                    <th style="text-align:right">床位使用率</th>
+                    <th style="text-align:right">平均住院日</th>
+                    <th style="text-align:right">当日收入 (万元)</th>
+                    <th style="text-align:right">药占比</th>
+                    <th style="text-align:right">耗占比</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><strong>主院区（总部）</strong></td>
+                    <td class="num" style="text-align:right">6,420</td>
+                    <td class="num" style="text-align:right">1,186</td>
+                    <td class="num" style="text-align:right"><span class="pill pill-green">94.8%</span></td>
+                    <td class="num" style="text-align:right">7.2 天</td>
+                    <td class="num" style="text-align:right"><strong>412.6</strong></td>
+                    <td class="num" style="text-align:right">26.4%</td>
+                    <td class="num" style="text-align:right">17.8%</td>
+                  </tr>
+                  <tr>
+                    <td><strong>东院区（新院）</strong></td>
+                    <td class="num" style="text-align:right">2,890</td>
+                    <td class="num" style="text-align:right">542</td>
+                    <td class="num" style="text-align:right"><span class="pill pill-blue">86.2%</span></td>
+                    <td class="num" style="text-align:right">6.8 天</td>
+                    <td class="num" style="text-align:right"><strong>178.4</strong></td>
+                    <td class="num" style="text-align:right">24.9%</td>
+                    <td class="num" style="text-align:right">16.1%</td>
+                  </tr>
+                  <tr>
+                    <td><strong>城南院区</strong></td>
+                    <td class="num" style="text-align:right">1,340</td>
+                    <td class="num" style="text-align:right">218</td>
+                    <td class="num" style="text-align:right"><span class="pill pill-amber">72.6%</span></td>
+                    <td class="num" style="text-align:right">6.1 天</td>
+                    <td class="num" style="text-align:right"><strong>68.5</strong></td>
+                    <td class="num" style="text-align:right">28.1%</td>
+                    <td class="num" style="text-align:right">14.2%</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- ================= 状态栏 28px ================= -->
+  <footer class="statusbar">
+    <div class="status-group">
+      <span><span class="dot dot-green"></span>已连接 PG18 / SignalR · 18ms</span>
+      <span>读卡器 ✓</span>
+      <span>打印机 ✓</span>
+      <span>国密 UKey ✓</span>
+    </div>
+    <div class="status-group">
+      <span>字典 v2026.12.03（SQLite 本地同步）</span>
+      <span>澄心 HIS v2.1.0</span>
+      <span>主院区-门诊3楼-07号诊室</span>
+    </div>
+  </footer>
+</div>
+
+<!-- ================= 危急值强弹窗 ================= -->
+<div class="modal-backdrop" id="critModal">
+  <div class="modal-box" style="border-top:4px solid #DC2626">
+    <div class="modal-head" style="color:var(--clinical-critical)">
+      <span>⚠ 检验危急值强提醒（LIS → 临床闭环）</span>
+      <span class="pill pill-red">超时 15 分钟将升级科主任</span>
+    </div>
+    <div class="modal-body" style="display:flex;flex-direction:column;gap:10px">
+      <div class="card" style="padding:12px;background:var(--state-danger-soft);border-color:rgba(220,38,38,.3)">
+        <div style="font-weight:700;font-size:14px;margin-bottom:4px">心内科一病区 · 02床 陈建华（男 71岁 · 住院号 IP2026120089）</div>
+        <div class="num" style="font-size:15px;color:var(--clinical-critical);font-weight:700">血清钾 K+：6.42 mmol/L ↑↑（危急高值 ≥ 6.0）</div>
+        <div style="font-size:12px;color:var(--text-secondary);margin-top:4px">上报时间：14:48:12 · 检验技师：周敏 · 标本号：LIS2612030912</div>
+      </div>
+      <div>
+        <label style="font-size:12.5px;font-weight:600;display:block;margin-bottom:6px">临床处置意见（必填，提交后自动回写病程记录并闭环）：</label>
+        <textarea class="textarea-box" id="critNote" placeholder="例：已立即床旁复查心电图，予 10% 葡萄糖酸钙 10ml 静推 + 胰岛素葡萄糖静滴降钾，2小时后复查血钾。"></textarea>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" onclick="closeModal('critModal')">稍后处理（保持脉冲）</button>
+      <button class="btn btn-danger" onclick="confirmCritical()">确认处置并写入病程</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= 合理用药拦截弹窗 ================= -->
+<div class="modal-backdrop" id="rxAlertModal">
+  <div class="modal-box" style="border-top:4px solid #DC2626">
+    <div class="modal-head" style="color:var(--state-danger)">
+      <span>🛑 合理用药审查拦截（禁止级）</span>
+      <span class="pill pill-red">过敏史冲突</span>
+    </div>
+    <div class="modal-body" style="font-size:13px;line-height:1.6">
+      <p><strong>触发药品：</strong>阿莫西林胶囊 0.5g（青霉素类抗菌药物）</p>
+      <p style="margin-top:6px"><strong>拦截原因：</strong>患者 <strong>王建国</strong> 主索引登记有 <span class="pill pill-allergy">⚠ 青霉素过敏（重度）</span>，交叉过敏组 <code>PENICILLIN</code> 禁止开立。</p>
+      <p style="margin-top:6px;font-size:12px;color:var(--text-secondary)">规则来源：《阿莫西林胶囊说明书 2025版》 · 药师复核状态：已复核发布（v2.3）</p>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-primary" onclick="closeModal('rxAlertModal')">知道了，更换其他药物</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= Ctrl+K 命令面板 ================= -->
+<div class="modal-backdrop" id="cmdModal">
+  <div class="modal-box" style="max-width:480px">
+    <div style="padding:12px 14px;border-bottom:1px solid var(--border-default)">
+      <input class="input-box" id="cmdInput" placeholder="输入工作站、患者姓名或操作…（回车直达）" style="background:transparent;border:none;font-size:14px;padding:4px" />
+    </div>
+    <div id="cmdList" style="max-height:280px;overflow-y:auto;padding:6px"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  /* ================= 全局状态与导航 ================= */
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(window._toastTimer);
+    window._toastTimer = setTimeout(() => t.classList.remove('show'), 2800);
+  }
+  function openModal(id) { document.getElementById(id).classList.add('open'); }
+  function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+  function switchView(view) {
+    document.querySelectorAll('.nav-item[data-view]').forEach(el => el.classList.toggle('active', el.dataset.view === view));
+    document.querySelectorAll('.ws-tab[data-view]').forEach(el => el.classList.toggle('active', el.dataset.view === view));
+    document.querySelectorAll('.view-panel').forEach(el => el.classList.toggle('active', el.id === 'view-' + view));
+    if (view === 'pacs') drawDicom();
+  }
+  document.querySelectorAll('.nav-item[data-view], .ws-tab[data-view]').forEach(el => {
+    el.addEventListener('click', () => switchView(el.dataset.view));
+  });
+  document.getElementById('toggleSidebarBtn').onclick = () => document.getElementById('sidebar').classList.toggle('collapsed');
+
+  // 主题与密度切换
+  document.getElementById('themeBtn').onclick = function() {
+    const root = document.documentElement;
+    const next = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+    root.setAttribute('data-theme', next);
+    this.textContent = next === 'dark' ? '☀️ 浅色' : '🌙 暗色';
+    renderTrendChart();
+  };
+  document.getElementById('densitySelect').onchange = e => {
+    document.documentElement.setAttribute('data-density', e.target.value);
+    showToast('已切换界面密度：' + e.target.options[e.target.selectedIndex].text);
+  };
+  document.getElementById('campusSelect').onchange = e => showToast('已切换当前工作院区：' + e.target.options[e.target.selectedIndex].text);
+
+  // 危急值处置
+  document.getElementById('critBtn').onclick = () => openModal('critModal');
+  function confirmCritical() {
+    const note = document.getElementById('critNote').value.trim();
+    if (!note) { showToast('请先填写临床处置意见'); return; }
+    closeModal('critModal');
+    document.getElementById('critCount').textContent = '0';
+    document.getElementById('critBtn').classList.add('cleared');
+    showToast('危急值已处置闭环，记录已自动回写至陈建华日常病程！');
+  }
+
+  /* ================= Ctrl+K 命令面板 ================= */
+  const commands = [
+    { label: '🩺 切换至：门诊医生站', action: () => switchView('op') },
+    { label: '🛏️ 切换至：病区护士站（床位卡）', action: () => switchView('nurse') },
+    { label: '🩻 切换至：PACS 影像阅片台', action: () => switchView('pacs') },
+    { label: '📊 切换至：院长运营驾驶舱', action: () => switchView('bi') },
+    { label: '⚠ 打开危急值处置窗口', action: () => openModal('critModal') },
+    { label: '🌙 切换浅色 / 暗色主题', action: () => document.getElementById('themeBtn').click() }
+  ];
+  function renderCmd(q = '') {
+    const list = document.getElementById('cmdList');
+    const filtered = commands.filter(c => c.label.toLowerCase().includes(q.toLowerCase()));
+    list.innerHTML = filtered.map((c, i) =>
+      `<div class="rx-opt" data-idx="${i}"><span>${c.label}</span><span class="kbd">Enter</span></div>`
+    ).join('') || '<div style="padding:14px;text-align:center;color:var(--text-tertiary)">无匹配命令</div>';
+    list.querySelectorAll('.rx-opt').forEach((el, idx) => {
+      el.onclick = () => { closeModal('cmdModal'); filtered[idx].action(); };
+    });
+  }
+  document.getElementById('openCmdBtn').onclick = () => { openModal('cmdModal'); renderCmd(); setTimeout(() => document.getElementById('cmdInput').focus(), 40); };
+  document.getElementById('cmdInput').oninput = e => renderCmd(e.target.value);
+  document.getElementById('cmdModal').onclick = e => { if (e.target.id === 'cmdModal') closeModal('cmdModal'); };
+  window.addEventListener('keydown', e => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); document.getElementById('openCmdBtn').click(); }
+    if (e.key === 'Escape') ['cmdModal', 'critModal', 'rxAlertModal'].forEach(closeModal);
+  });
+
+  /* ================= 1. 门诊医生站交互 ================= */
+  const patients = [
+    { no: '07', name: '王建国', sex: '男', age: '54岁', id: '1000234', fee: '职工医保', type: '复诊', allergy: '青霉素过敏（重度）', chief: '反复胸闷、心悸 3 月，活动后加重 1 周' },
+    { no: '08', name: '林小梅', sex: '女', age: '42岁', id: '1001892', fee: '居民医保', type: '初诊', allergy: '', chief: '阵发性心慌、头晕 2 周' },
+    { no: '09', name: '赵德明', sex: '男', age: '67岁', id: '1000511', fee: '职工医保', type: '复诊', allergy: '磺胺类过敏', chief: '高血压复诊开药，偶有晨起头胀' }
+  ];
+  let currPatIdx = 0;
+  function renderOpQueue() {
+    document.getElementById('queueList').innerHTML = patients.map((p, i) => `
+      <div class="q-item ${i === currPatIdx ? 'active' : ''}" onclick="selectOpPatient(${i})">
+        <div class="q-item-top">
+          <strong><span class="mono" style="color:var(--brand-primary)">${p.no}</span> ${p.name}</strong>
+          <span class="pill ${p.type === '复诊' ? 'pill-blue' : 'pill-teal'}">${p.type}</span>
+        </div>
+        <div style="font-size:11.5px;color:var(--text-secondary)">${p.sex} · ${p.age} · ${p.fee}</div>
+      </div>
+    `).join('');
+    const p = patients[currPatIdx];
+    document.getElementById('opBanner').innerHTML = `
+      <div class="pb-main">
+        <span class="pb-name">${p.name}</span>
+        <div class="pb-meta">
+          <span>${p.sex} · ${p.age}</span>
+          <span class="mono">EMPI: ${p.id}</span>
+          <span class="pill pill-blue">${p.fee}</span>
+          ${p.allergy ? `<span class="pill pill-allergy">⚠ ${p.allergy}</span>` : '<span class="pill pill-green">无已知过敏史</span>'}
+        </div>
+      </div>
+      <div class="pb-meta"><span>血压 <strong class="num">138/86</strong> mmHg</span><span>心率 <strong class="num">76</strong> 次/分</span></div>
+    `;
+    document.getElementById('opChief').value = p.chief;
+  }
+  function selectOpPatient(i) { currPatIdx = i; renderOpQueue(); }
+  document.getElementById('callNextBtn').onclick = () => { currPatIdx = (currPatIdx + 1) % patients.length; renderOpQueue(); showToast('已通过 SignalR 呼叫下一位：' + patients[currPatIdx].no + '号 ' + patients[currPatIdx].name); };
+  document.getElementById('passBtn').onclick = () => showToast('已标记当前患者过号');
+
+  const drugCatalog = [
+    { code: 'asp', name: '阿司匹林肠溶片', spec: '100mg×30片/盒', dose: '100mg', usage: '口服 / qd', qty: '1 盒', price: 15.60, stock: '充足(842)', allergyGroup: '' },
+    { code: 'atf', name: '阿托伐他汀钙片（立普妥）', spec: '20mg×7片/盒', dose: '20mg', usage: '口服 / qn', qty: '4 盒', price: 118.40, stock: '充足(320)', allergyGroup: '' },
+    { code: 'bl', name: '琥珀酸美托洛尔缓释片', spec: '47.5mg×7片/盒', dose: '47.5mg', usage: '口服 / qd', qty: '2 盒', price: 42.80, stock: '充足(195)', allergyGroup: '' },
+    { code: 'amxl', name: '阿莫西林胶囊', spec: '0.5g×24粒/盒', dose: '0.5g', usage: '口服 / tid', qty: '1 盒', price: 18.50, stock: '充足(510)', allergyGroup: 'PENICILLIN' }
+  ];
+  let rxItems = [drugCatalog[0], drugCatalog[2]];
+
+  function renderRx() {
+    document.getElementById('rxTableBody').innerHTML = rxItems.map((d, idx) => `
+      <tr>
+        <td><strong>${d.name}</strong><div style="font-size:11.5px;color:var(--text-tertiary)">${d.spec}</div></td>
+        <td class="num">${d.dose}</td>
+        <td>${d.usage}</td>
+        <td class="num">${d.qty}</td>
+        <td class="num" style="text-align:right;font-weight:600">${d.price.toFixed(2)}</td>
+        <td><span class="pill pill-green">✓ 审方通过</span> <span style="font-size:11px;color:var(--text-tertiary)">${d.stock}</span></td>
+        <td><button class="btn" style="height:24px;padding:0 8px;font-size:11.5px" onclick="removeRx(${idx})">删</button></td>
+      </tr>
+    `).join('');
+    const total = rxItems.reduce((s, x) => s + x.price, 0);
+    document.getElementById('rxTotal').textContent = '¥ ' + total.toFixed(2);
+  }
+  function removeRx(i) { rxItems.splice(i, 1); renderRx(); }
+  function addDrugByCode(code) {
+    const d = drugCatalog.find(x => x.code === code);
+    if (!d) return;
+    if (d.allergyGroup === 'PENICILLIN' && patients[currPatIdx].allergy.includes('青霉素')) {
+      openModal('rxAlertModal');
+      return;
+    }
+    rxItems.push(d);
+    renderRx();
+    showToast('已加入处方并实时通过合理用药审查：' + d.name);
+  }
+
+  const drugSearch = document.getElementById('drugSearch');
+  const drugDropdown = document.getElementById('drugDropdown');
+  drugSearch.oninput = () => {
+    const q = drugSearch.value.trim().toLowerCase();
+    if (!q) { drugDropdown.classList.remove('open'); return; }
+    const hits = drugCatalog.filter(d => d.code.includes(q) || d.name.includes(q));
+    drugDropdown.innerHTML = hits.map(d => `
+      <div class="rx-opt" onclick="addDrugByCode('${d.code}');drugSearch.value='';drugDropdown.classList.remove('open')">
+        <div><strong>${d.name}</strong> <span style="color:var(--text-tertiary)">${d.spec}</span></div>
+        <div class="num"><span style="color:var(--brand-primary);font-weight:600">¥${d.price.toFixed(2)}</span> · ${d.stock}</div>
+      </div>
+    `).join('') || '<div class="rx-opt" style="color:var(--text-tertiary)">未匹配到药品（可试 asp / atf / bl / amxl）</div>';
+    drugDropdown.classList.add('open');
+  };
+  document.addEventListener('click', e => { if (!e.target.closest('.rx-search-wrap')) drugDropdown.classList.remove('open'); });
+
+  /* ================= 2. 病区护士站床位卡 ================= */
+  const beds = [
+    { bed: '01床', name: '周志强', sex: '男', age: '68岁', care: 0, careName: '特级护理', cond: '病危', diag: '急性前壁心肌梗死', allergy: '碘造影剂', debt: false, pending: 2, tasks: [
+      { id: 1, time: '15:00', type: '静脉输液', text: '0.9%氯化钠 50ml + 硝酸甘油 10mg 泵入', done: false },
+      { id: 2, time: '15:30', type: '检验采血', text: '复查超敏肌钙蛋白 + 电解质（紫帽+红帽）', done: false }
+    ]},
+    { bed: '02床', name: '陈建华', sex: '男', age: '71岁', care: 1, careName: '一级护理', cond: '病重', diag: '慢性肾衰合并高钾血症', allergy: '', debt: true, pending: 1, tasks: [
+      { id: 3, time: '15:00', type: '静脉注射', text: '10% 葡萄糖酸钙 10ml 缓慢静推（危急值医嘱）', done: false }
+    ]},
+    { bed: '03床', name: '李秀兰', sex: '女', age: '62岁', care: 1, careName: '一级护理', cond: '一般', diag: '心房颤动', allergy: '青霉素', debt: false, pending: 1, tasks: [
+      { id: 4, time: '16:00', type: '口服给药', text: '利伐沙班片 15mg po qd', done: false }
+    ]},
+    { bed: '05床', name: '孙伟', sex: '男', age: '55岁', care: 2, careName: '二级护理', cond: '一般', diag: '不稳定型心绞痛', allergy: '', debt: false, pending: 0, tasks: [
+      { id: 5, time: '14:00', type: '口服给药', text: '氯吡格雷 75mg po（已扫码执行）', done: true }
+    ]},
+    { bed: '06床', name: '吴芳', sex: '女', age: '49岁', care: 2, careName: '二级护理', cond: '一般', diag: '原发性高血压 3级', allergy: '', debt: true, pending: 1, tasks: [
+      { id: 6, time: '15:30', type: '生命体征', text: '测双上肢血压 + 录入三测单', done: false }
+    ]},
+    { bed: '07床', name: '郑海涛', sex: '男', age: '60岁', care: 3, careName: '三级护理', cond: '一般', diag: '冠脉支架术后复查', allergy: '', debt: false, pending: 0, tasks: [] },
+    { bed: '08床', name: '刘桂英', sex: '女', age: '74岁', care: 1, careName: '一级护理', cond: '一般', diag: '慢性心力衰竭 NYHA III级', allergy: '', debt: false, pending: 0, tasks: [] },
+    { bed: '09床', name: '空床', sex: '', age: '', care: -1, careName: '空床待分', cond: '', diag: '已终末消毒', allergy: '', debt: false, pending: 0, tasks: [] }
+  ];
+  let currBedIdx = 0, currNurseFilter = 'all';
+
+  function renderBeds() {
+    const filtered = beds.map((b, idx) => ({ ...b, idx })).filter(b => {
+      if (currNurseFilter === 'critical') return b.cond === '病危' || b.cond === '病重';
+      if (currNurseFilter === 'care1') return b.care === 0 || b.care === 1;
+      if (currNurseFilter === 'pending') return b.tasks.some(t => !t.done);
+      if (currNurseFilter === 'debt') return b.debt;
+      return true;
+    });
+    document.getElementById('bedGrid').innerHTML = filtered.map(b => {
+      const rem = b.tasks.filter(t => !t.done).length;
+      const cls = b.care < 0 ? 'care-empty' : 'care-' + b.care;
+      return `
+        <div class="bed-card ${cls} ${b.idx === currBedIdx ? 'selected' : ''}" onclick="currBedIdx=${b.idx};renderBeds()">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+            <strong class="mono" style="font-size:14px">${b.bed}</strong>
+            <div style="display:flex;gap:4px">
+              ${b.cond === '病危' ? '<span class="pill pill-allergy">病危</span>' : b.cond === '病重' ? '<span class="pill pill-amber">病重</span>' : ''}
+              ${rem > 0 ? `<span class="pill pill-red num">待执行 ${rem}</span>` : ''}
+            </div>
+          </div>
+          <div style="font-size:15px;font-weight:700;margin-bottom:4px;color:${b.care < 0 ? 'var(--text-tertiary)' : 'var(--text-primary)'}">
+            ${b.name} <span style="font-size:12px;font-weight:400;color:var(--text-secondary)">${b.sex} ${b.age}</span>
+          </div>
+          <div style="font-size:12px;color:var(--text-secondary);margin-bottom:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${b.diag}</div>
+          <div style="display:flex;gap:5px;flex-wrap:wrap">
+            <span class="pill pill-blue">${b.careName}</span>
+            ${b.allergy ? `<span class="pill pill-allergy">敏:${b.allergy}</span>` : ''}
+            ${b.debt ? '<span class="pill pill-amber">欠费预警</span>' : ''}
+          </div>
+        </div>`;
+    }).join('');
+    renderNurseDrawer();
+    const totalPending = beds.reduce((s, b) => s + b.tasks.filter(t => !t.done).length, 0);
+    document.getElementById('nursePendingBadge').textContent = totalPending;
+  }
+
+  function renderNurseDrawer() {
+    const b = beds[currBedIdx];
+    const drawer = document.getElementById('nurseDrawer');
+    if (b.care < 0) {
+      drawer.innerHTML = `<div style="padding:24px;text-align:center;color:var(--text-tertiary)"><strong>${b.bed}</strong> 当前为空床，可从入院待入科队列拖拽分床。</div>`;
+      return;
+    }
+    drawer.innerHTML = `
+      <div style="padding:14px;border-bottom:1px solid var(--border-default)">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <strong style="font-size:15px">${b.bed} · ${b.name}</strong>
+          <span class="pill pill-blue">${b.careName}</span>
+        </div>
+        <div style="font-size:12px;color:var(--text-secondary);margin-top:4px">${b.sex} ${b.age} · ${b.diag}</div>
+      </div>
+      <div style="padding:12px 14px;flex:1;overflow-y:auto">
+        <div style="font-size:12px;font-weight:700;color:var(--text-secondary);margin-bottom:8px">待执行医嘱时间轴（闭环节点）</div>
+        ${b.tasks.length ? b.tasks.map((t, ti) => `
+          <div class="exec-item ${t.done ? 'done' : ''}">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+              <span class="mono" style="font-weight:700;color:var(--brand-primary)">${t.time} · ${t.type}</span>
+              ${t.done ? '<span class="pill pill-green">✓ 已闭环</span>' : `<button class="btn btn-accent" style="height:24px;padding:0 9px;font-size:11.5px" onclick="execTask(${currBedIdx},${ti})">扫码执行</button>`}
+            </div>
+            <div style="font-size:12.5px">${t.text}</div>
+          </div>
+        `).join('') : '<div style="font-size:12.5px;color:var(--text-tertiary);padding:12px 0">今日当前时段无待执行医嘱</div>'}
+      </div>
+    `;
+  }
+  function execTask(bi, ti) {
+    beds[bi].tasks[ti].done = true;
+    renderBeds();
+    showToast('腕带 + 瓶贴扫码核对通过，已写入 orders.closed_loop_event 并自动计费！');
+  }
+  document.querySelectorAll('#nurseFilters .filter-chip').forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll('#nurseFilters .filter-chip').forEach(x => x.classList.remove('active'));
+      btn.classList.add('active');
+      currNurseFilter = btn.dataset.filter;
+      renderBeds();
+    };
+  });
+
+  /* ================= 3. PACS 阅片台 Canvas 交互 ================= */
+  let ww = 1500, wl = -600, slice = 28, inverted = false, showMeasure = true;
+  const canvas = document.getElementById('dicomCanvas');
+  const ctx = canvas.getContext('2d');
+
+  function drawDicom() {
+    const w = canvas.width, h = canvas.height;
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, w, h);
+
+    // 根据 WW/WL 调整对比与亮度系数
+    const contrast = Math.max(0.35, Math.min(2.2, 1400 / ww));
+    const bright = Math.max(0.35, Math.min(1.9, (wl + 1100) / 600));
+    const tone = v => {
+      let g = Math.round(Math.max(0, Math.min(255, v * contrast * bright)));
+      return inverted ? 255 - g : g;
+    };
+
+    const cx = w / 2, cy = h / 2 + 12;
+    const scale = 1 - Math.abs(slice - 32) * 0.004;
+
+    // 胸廓软组织外轮廓
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(scale, scale);
+
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 200, 150, 0, 0, Math.PI * 2);
+    const bodyG = tone(125);
+    ctx.fillStyle = `rgb(${bodyG},${bodyG},${bodyG})`;
+    ctx.fill();
+
+    // 肋骨环
+    ctx.strokeStyle = `rgb(${tone(220)},${tone(220)},${tone(220)})`;
+    ctx.lineWidth = 5;
+    ctx.setLineDash([18, 12]);
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 184, 134, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // 左右肺野（低密度）
+    const lungG = tone(28);
+    ctx.fillStyle = `rgb(${lungG},${lungG},${lungG})`;
+    ctx.beginPath(); ctx.ellipse(-74, -6, 68, 96, -0.14, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(74, -6, 68, 96, 0.14, 0, Math.PI * 2); ctx.fill();
+
+    // 肺纹理微血管
+    ctx.strokeStyle = `rgba(${tone(95)},${tone(95)},${tone(95)},0.55)`;
+    ctx.lineWidth = 1.4;
+    for (let i = 0; i < 16; i++) {
+      const ang = (i / 16) * Math.PI * 2;
+      ctx.beginPath(); ctx.moveTo(-45, 0); ctx.lineTo(-74 + Math.cos(ang)*52, -6 + Math.sin(ang)*72); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(45, 0); ctx.lineTo(74 + Math.cos(ang)*52, -6 + Math.sin(ang)*72); ctx.stroke();
+    }
+
+    // 纵隔与心脏
+    const medG = tone(155);
+    ctx.fillStyle = `rgb(${medG},${medG},${medG})`;
+    ctx.beginPath(); ctx.ellipse(10, 10, 44, 58, 0.18, 0, Math.PI * 2); ctx.fill();
+
+    // 脊柱（高密度骨）
+    const boneG = tone(240);
+    ctx.fillStyle = `rgb(${boneG},${boneG},${boneG})`;
+    ctx.beginPath(); ctx.ellipse(0, 82, 24, 20, 0, 0, Math.PI * 2); ctx.fill();
+
+    // 模拟磨玻璃结节（在第 22~34 层清晰可见）
+    const nodAlpha = Math.max(0, 1 - Math.abs(slice - 28) / 7);
+    if (nodAlpha > 0.05) {
+      const ng = tone(165);
+      const grad = ctx.createRadialGradient(-92, -38, 2, -92, -38, 16);
+      grad.addColorStop(0, `rgba(${ng},${ng},${ng},${0.9 * nodAlpha})`);
+      grad.addColorStop(1, `rgba(${ng},${ng},${ng},0)`);
+      ctx.fillStyle = grad;
+      ctx.beginPath(); ctx.arc(-92, -38, 16, 0, Math.PI * 2); ctx.fill();
+
+      if (showMeasure) {
+        ctx.strokeStyle = '#38BDF8';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(-104, -38); ctx.lineTo(-80, -38); ctx.stroke();
+        ctx.fillStyle = '#38BDF8';
+        ctx.font = '12px monospace';
+        ctx.fillText('9.2 mm', -112, -52);
+      }
+    }
+    ctx.restore();
+
+    document.getElementById('ovWWWL').textContent = `WW: ${Math.round(ww)}  WL: ${Math.round(wl)}`;
+    document.getElementById('ovSlice').textContent = `Img: ${slice}/64  Thick: 1.25mm`;
+    document.getElementById('sliceLabel').textContent = `${slice} / 64`;
+  }
+
+  function setPreset(w, l, btn) {
+    ww = w; wl = l;
+    if (btn) {
+      document.querySelectorAll('.pacs-toolbar .pacs-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    }
+    drawDicom();
+  }
+  function selectSeries(card, title, w, l) {
+    document.querySelectorAll('.series-card').forEach(c => c.classList.remove('active'));
+    card.classList.add('active');
+    document.getElementById('ovSeries').textContent = title;
+    ww = w; wl = l;
+    drawDicom();
+  }
+  function toggleInvert() { inverted = !inverted; document.getElementById('invertBtn').classList.toggle('active', inverted); drawDicom(); }
+  function toggleMeasure() { showMeasure = !showMeasure; document.getElementById('measureBtn').classList.toggle('active', showMeasure); drawDicom(); }
+  document.getElementById('sliceSlider').oninput = e => { slice = +e.target.value; drawDicom(); };
+
+  let dragging = false, lastX = 0, lastY = 0;
+  canvas.addEventListener('mousedown', e => { dragging = true; lastX = e.clientX; lastY = e.clientY; });
+  window.addEventListener('mouseup', () => dragging = false);
+  window.addEventListener('mousemove', e => {
+    if (!dragging) return;
+    ww = Math.max(100, Math.min(3500, ww + (e.clientX - lastX) * 8));
+    wl = Math.max(-1000, Math.min(800, wl + (e.clientY - lastY) * 5));
+    lastX = e.clientX; lastY = e.clientY;
+    drawDicom();
+  });
+  document.getElementById('pacsViewport').addEventListener('wheel', e => {
+    e.preventDefault();
+    slice = Math.max(1, Math.min(64, slice + (e.deltaY > 0 ? 1 : -1)));
+    document.getElementById('sliceSlider').value = slice;
+    drawDicom();
+  }, { passive: false });
+
+  /* ================= 4. 院长运营驾驶舱 ================= */
+  const biData = {
+    all: { title: '全院三院区汇总', kpis: [
+      { l: '当日门急诊人次', v: '10,650', d: '+6.4%', up: true },
+      { l: '当前在院人数', v: '1,946', d: '+2.1%', up: true },
+      { l: '全院床位使用率', v: '89.7%', d: '+1.8%', up: true },
+      { l: '当日手术台次', v: '164', d: '+9.3%', up: true },
+      { l: '当日总收入 (万元)', v: '659.5', d: '+5.2%', up: true },
+      { l: '全院药占比', v: '26.1%', d: '-0.8%', up: false }
+    ]},
+    main: { title: '主院区（总部）', kpis: [
+      { l: '当日门急诊人次', v: '6,420', d: '+5.1%', up: true },
+      { l: '当前在院人数', v: '1,186', d: '+1.9%', up: true },
+      { l: '床位使用率', v: '94.8%', d: '+2.4%', up: true },
+      { l: '当日手术台次', v: '112', d: '+8.7%', up: true },
+      { l: '当日总收入 (万元)', v: '412.6', d: '+4.9%', up: true },
+      { l: '药占比', v: '26.4%', d: '-0.6%', up: false }
+    ]},
+    east: { title: '东院区（新院）', kpis: [
+      { l: '当日门急诊人次', v: '2,890', d: '+11.2%', up: true },
+      { l: '当前在院人数', v: '542', d: '+4.6%', up: true },
+      { l: '床位使用率', v: '86.2%', d: '+3.1%', up: true },
+      { l: '当日手术台次', v: '41', d: '+12.0%', up: true },
+      { l: '当日总收入 (万元)', v: '178.4', d: '+9.5%', up: true },
+      { l: '药占比', v: '24.9%', d: '-1.2%', up: false }
+    ]}
+  };
+  function renderBi(key = 'all') {
+    const d = biData[key];
+    document.getElementById('biCampusTitle').textContent = d.title;
+    document.getElementById('kpiGrid').innerHTML = d.kpis.map(k => `
+      <div class="kpi-card">
+        <div class="kpi-label">${k.l}</div>
+        <div class="kpi-val num">${k.v}</div>
+        <div style="font-size:12px;color:${k.l.includes('药占比') ? 'var(--state-success)' : (k.up ? 'var(--brand-primary)' : 'var(--state-warning)')};font-weight:600">
+          较昨日 ${k.d}
+        </div>
+      </div>
+    `).join('');
+
+    const depts = [
+      { name: '心血管内科', val: 98.4, pct: 100 },
+      { name: '骨科中心', val: 84.2, pct: 86 },
+      { name: '普通外科', val: 76.5, pct: 78 },
+      { name: '肿瘤内科', val: 68.1, pct: 69 },
+      { name: '神经内科', val: 59.3, pct: 60 }
+    ];
+    document.getElementById('deptRank').innerHTML = depts.map(r => `
+      <div>
+        <div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:4px">
+          <span>${r.name}</span><strong class="num">¥ ${r.val} 万</strong>
+        </div>
+        <div style="height:8px;border-radius:999px;background:var(--bg-subtle);overflow:hidden">
+          <div style="width:${r.pct}%;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--brand-primary),var(--brand-accent))"></div>
+        </div>
+      </div>
+    `).join('');
+    renderTrendChart();
+  }
+  function switchBiCampus(k, btn) {
+    btn.parentElement.querySelectorAll('.filter-chip').forEach(x => x.classList.remove('active'));
+    btn.classList.add('active');
+    renderBi(k);
+  }
+  function renderTrendChart() {
+    const svg = document.getElementById('trendSvg');
+    const cs = getComputedStyle(document.documentElement);
+    const cPrim = cs.getPropertyValue('--brand-primary').trim();
+    const cAcc = cs.getPropertyValue('--brand-accent').trim();
+    const cBorder = cs.getPropertyValue('--border-default').trim();
+    const cText = cs.getPropertyValue('--text-tertiary').trim();
+
+    const days = ['11-27', '11-28', '11-29', '11-30', '12-01', '12-02', '12-03'];
+    const rev = [580, 610, 490, 465, 675, 642, 659];
+    const vis = [92, 98, 76, 71, 112, 104, 106];
+    const x = i => 42 + i * 82;
+    const yRev = v => 156 - ((v - 400) / 320) * 126;
+    const yVis = v => 156 - ((v - 60) / 65) * 126;
+
+    let grid = '';
+    for (let g = 0; g < 4; g++) {
+      const gy = 30 + g * 42;
+      grid += `<line x1="34" y1="${gy}" x2="546" y2="${gy}" stroke="${cBorder}" stroke-dasharray="3 3" />`;
+    }
+    const ptsRev = rev.map((v, i) => `${x(i)},${yRev(v)}`).join(' ');
+    const ptsVis = vis.map((v, i) => `${x(i)},${yVis(v)}`).join(' ');
+    const dots = rev.map((v, i) => `
+      <circle cx="${x(i)}" cy="${yRev(v)}" r="4" fill="${cPrim}" />
+      <circle cx="${x(i)}" cy="${yVis(vis[i])}" r="3.5" fill="${cAcc}" />
+      <text x="${x(i)}" y="178" text-anchor="middle" fill="${cText}" font-size="12">${days[i]}</text>
+    `).join('');
+
+    svg.innerHTML = `${grid}
+      <polyline fill="none" stroke="${cPrim}" stroke-width="2.5" points="${ptsRev}" />
+      <polyline fill="none" stroke="${cAcc}" stroke-width="2" stroke-dasharray="5 3" points="${ptsVis}" />
+      ${dots}`;
+  }
+
+  // 初始化渲染
+  renderOpQueue();
+  renderRx();
+  renderBeds();
+  renderBi('all');
+  drawDicom();
+</script>
+</body>
+</html>

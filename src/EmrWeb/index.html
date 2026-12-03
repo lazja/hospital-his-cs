@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HIS 结构化电子病历编辑器 (EMR)</title>
+  <style>
+    body { margin: 0; font-family: "Microsoft YaHei", "Noto Sans SC", sans-serif; background: #e2e8f0; }
+    .toolbar { position: sticky; top: 0; z-index: 10; display: flex; gap: 8px; padding: 10px 16px; background: #0f4c81; color: #fff; align-items: center; }
+    .toolbar button { padding: 6px 12px; border: 0; border-radius: 4px; cursor: pointer; background: #fff; color: #0f4c81; font-weight: 600; }
+    .editor-wrap { display: flex; justify-content: center; padding: 20px 0; }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <strong>HIS 结构化 EMR</strong>
+    <button id="btn-export">导出结构化 JSON</button>
+    <button id="btn-print">矢量打印预览</button>
+    <span id="status" style="margin-left:auto;font-size:12px;">就绪（支持 Avalonia WebView 桥接）</span>
+  </div>
+  <div class="editor-wrap">
+    <div id="emr-canvas"></div>
+  </div>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

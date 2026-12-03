@@ -1,0 +1,829 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:His.Client.Shell.ViewModels"
+        x:Class="His.Client.Shell.Views.MainWindow"
+        x:DataType="vm:MainWindowViewModel"
+        x:Name="RootWin"
+        Title="澄心 HIS v2.1 — 三级医院一院多区工作台"
+        Width="1380" Height="860"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource HisBgCanvasBrush}">
+
+  <Grid RowDefinitions="48,*,28">
+    <!-- ================= 顶栏 48px (1:1 对齐原型) ================= -->
+    <Border Grid.Row="0" Background="{DynamicResource HisBgSurfaceBrush}"
+            BorderBrush="{DynamicResource HisBorderBrush}" BorderThickness="0,0,0,1" Padding="14,0">
+      <Grid ColumnDefinitions="Auto,*,Auto">
+        <!-- 左：品牌 Logo + 院区/科室切换 -->
+        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+          <Border Width="28" Height="28" CornerRadius="8">
+            <Border.Background>
+              <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+                <GradientStop Color="#2563EB" Offset="0" />
+                <GradientStop Color="#0D9488" Offset="1" />
+              </LinearGradientBrush>
+            </Border.Background>
+            <TextBlock Text="澄" Foreground="White" FontWeight="ExtraBold" FontSize="14" HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Border>
+          <TextBlock Text="澄心 HIS" FontSize="15" FontWeight="Bold" VerticalAlignment="Center" />
+          <Border Width="1" Height="18" Background="{DynamicResource HisBorderBrush}" IsVisible="{Binding IsLoggedIn}" />
+          <ComboBox ItemsSource="{Binding Scopes}" SelectedItem="{Binding SelectedScope}" IsVisible="{Binding IsLoggedIn}" MinWidth="255" Height="30">
+            <ComboBox.ItemTemplate>
+              <DataTemplate>
+                <StackPanel Orientation="Horizontal" Spacing="5">
+                  <TextBlock Text="{Binding CampusName}" FontWeight="Bold" Foreground="{DynamicResource HisBrandPrimaryBrush}" />
+                  <TextBlock Text="·" Foreground="{DynamicResource HisTextTertiaryBrush}" />
+                  <TextBlock Text="{Binding DeptName}" FontWeight="SemiBold" />
+                  <TextBlock Text="{Binding RoleName, StringFormat='[{0}]'}" FontSize="11.5" Foreground="{DynamicResource HisTextSecondaryBrush}" />
+                </StackPanel>
+              </DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
+        </StackPanel>
+
+        <!-- 中：全局 Ctrl+K 命令面板触发条 -->
+        <Button Grid.Column="1" Classes="cmd-trigger" Command="{Binding OpenCmdPaletteCommand}"
+                HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding IsLoggedIn}">
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Grid.Column="0" Text="🔍 搜索患者 / 功能 / 字典…" FontSize="12.5" Foreground="{DynamicResource HisTextTertiaryBrush}" VerticalAlignment="Center" />
+            <Border Grid.Column="1" Background="{DynamicResource HisBgSurfaceBrush}" BorderBrush="{DynamicResource HisBorderBrush}" BorderThickness="1" CornerRadius="4" Padding="5,1">
+              <TextBlock Text="Ctrl+K" FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource HisTextSecondaryBrush}" />
+            </Border>
+          </Grid>
+        </Button>
+
+        <!-- 右：危急值 + 主题 + 头像胶囊 + 退出 -->
+        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+          <Button Content="{Binding PendingCriticalCount, StringFormat='⚠ 危急值 {0}'}" Command="{Binding OpenCriticalModalCommand}"
+                  IsVisible="{Binding IsLoggedIn}" Height="30" Padding="10,0"
+                  Background="{DynamicResource HisCriticalBgBrush}" BorderBrush="#59DC2626"
+                  Foreground="{DynamicResource HisStateDangerBrush}" FontWeight="Bold" />
+          <Button Content="{Binding ThemeButtonText}" Command="{Binding ToggleThemeCommand}" Height="30" Padding="10,0" />
+          <Border IsVisible="{Binding IsLoggedIn}" Background="{DynamicResource HisBgSubtleBrush}"
+                  BorderBrush="{DynamicResource HisBorderBrush}" BorderThickness="1" CornerRadius="999" Padding="4,3,10,3">
+            <StackPanel Orientation="Horizontal" Spacing="7">
+              <Border Width="22" Height="22" CornerRadius="11" Background="{DynamicResource HisBrandPrimaryBrush}">
+                <TextBlock Text="{Binding CurrentUserAvatarChar}" Foreground="White" FontSize="11" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" />
+              </Border>
+              <TextBlock Text="{Binding CurrentUserDisplay}" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" />
+            </StackPanel>
+          </Border>
+          <Button Content="退出" Command="{Binding LogoutCommand}" IsVisible="{Binding IsLoggedIn}" Height="30" Padding="10,0" />
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <!-- ================= 左右分屏登录页 (5.8.1 规范) ================= -->
+    <Grid Grid.Row="1" ColumnDefinitions="1.15*,1*" IsVisible="{Binding !IsLoggedIn}">
+      <!-- 左：医疗蓝青渐变品牌视觉区 -->
+      <Border Grid.Column="0" Padding="56">
+        <Border.Background>
+          <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+            <GradientStop Color="#1E3A8A" Offset="0" />
+            <GradientStop Color="#2563EB" Offset="0.55" />
+            <GradientStop Color="#0D9488" Offset="1" />
+          </LinearGradientBrush>
+        </Border.Background>
+        <StackPanel VerticalAlignment="Center" Spacing="20" MaxWidth="480">
+          <Border Width="52" Height="52" CornerRadius="14" Background="#33FFFFFF" HorizontalAlignment="Left">
+            <TextBlock Text="澄" Foreground="White" FontSize="26" FontWeight="ExtraBold" HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Border>
+          <TextBlock Text="澄心 HIS v2.1" Foreground="White" FontSize="34" FontWeight="Bold" />
+          <TextBlock Text="三级综合医院 · 一院多区全院一体化 C/S 信息系统" Foreground="#E0F2FE" FontSize="16" TextWrapping="Wrap" />
+          <StackPanel Spacing="10" Margin="0,12,0,0">
+            <Border Background="#22FFFFFF" CornerRadius="8" Padding="14,10">
+              <TextBlock Text="✓  .NET 10 LTS + Avalonia 12 原生跨平台（Windows / 麒麟 / 统信）" Foreground="White" FontSize="13" />
+            </Border>
+            <Border Background="#22FFFFFF" CornerRadius="8" Padding="14,10">
+              <TextBlock Text="✓  全院 18 Schema 单账套多院区 + 自研合理用药实时拦截" Foreground="White" FontSize="13" />
+            </Border>
+            <Border Background="#22FFFFFF" CornerRadius="8" Padding="14,10">
+              <TextBlock Text="✓  国密 SM2-PKI 电子签名 + 等保三级 SM3 哈希链不可篡改审计" Foreground="White" FontSize="13" />
+            </Border>
+          </StackPanel>
+        </StackPanel>
+      </Border>
+
+      <!-- 右：登录卡片 -->
+      <Border Grid.Column="1" Background="{DynamicResource HisBgCanvasBrush}">
+        <Border Classes="his-card" Width="400" Padding="34" HorizontalAlignment="Center" VerticalAlignment="Center">
+          <StackPanel Spacing="15">
+            <StackPanel Spacing="4">
+              <TextBlock Text="工作站安全登录" FontSize="22" FontWeight="Bold" />
+              <TextBlock Text="自动加载同目录 appsettings.json 服务端配置" FontSize="12" Foreground="{DynamicResource HisTextSecondaryBrush}" />
+            </StackPanel>
+            <StackPanel Spacing="5">
+              <TextBlock Text="Linux 服务端地址" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource HisTextSecondaryBrush}" />
+              <TextBox Text="{Binding ServerUrl}" />
+            </StackPanel>
+            <StackPanel Spacing="5">
+              <TextBlock Text="员工账号（admin / doc01 / cashier01 / pha01）" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource HisTextSecondaryBrush}" />
+              <TextBox Text="{Binding Username}" />
+            </StackPanel>
+            <StackPanel Spacing="5">
+              <TextBlock Text="登录密码（初始 Admin@123）" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource HisTextSecondaryBrush}" />
+              <TextBox Text="{Binding Password}" PasswordChar="●" />
+            </StackPanel>
+            <Button Content="登 录 工 作 站" Command="{Binding LoginCommand}" HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Center" Classes="Primary" Padding="0,11" FontWeight="Bold" Margin="0,4,0,0" />
+          </StackPanel>
+        </Border>
+      </Border>
+    </Grid>
+
+    <!-- ================= 主工作区（侧边栏 + 多标签条 + 内容区） ================= -->
+    <Grid Grid.Row="1" IsVisible="{Binding IsLoggedIn}">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="*" />
+      </Grid.ColumnDefinitions>
+
+      <!-- 左侧可折叠导航栏 -->
+      <Border Grid.Column="0" Width="{Binding SidebarWidth}" Background="{DynamicResource HisBgSurfaceBrush}"
+              BorderBrush="{DynamicResource HisBorderBrush}" BorderThickness="0,0,1,0" Padding="8,10">
+        <DockPanel>
+          <Button DockPanel.Dock="Bottom" Classes="his-nav" Command="{Binding ToggleSidebarCommand}">
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <TextBlock Text="⇔" FontSize="15" Width="20" TextAlignment="Center" />
+              <TextBlock Text="收起侧栏" IsVisible="{Binding !IsSidebarCollapsed}" />
+            </StackPanel>
+          </Button>
+
+          <StackPanel Spacing="2">
+            <TextBlock Text="临床工作站" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource HisTextTertiaryBrush}"
+                       Margin="10,6,0,4" IsVisible="{Binding !IsSidebarCollapsed}" />
+
+            <Button Classes="his-nav" Classes.active="{Binding IsOpDoctorPage}" Command="{Binding SwitchPageCommand}" CommandParameter="op_doctor">
+              <Grid ColumnDefinitions="24,*,Auto">
+                <TextBlock Grid.Column="0" Text="🩺" FontSize="15" TextAlignment="Center" />
+                <TextBlock Grid.Column="1" Text="门诊医生站" Margin="6,0,0,0" IsVisible="{Binding !IsSidebarCollapsed}" />
+                <Border Grid.Column="2" Classes="pill-red" IsVisible="{Binding !IsSidebarCollapsed}">
+                  <TextBlock Text="{Binding WaitingQueueCount}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource HisStateDangerBrush}" />
+                </Border>
+              </Grid>
+            </Button>
+
+            <Button Classes="his-nav" Classes.active="{Binding IsOpRegPage}" Command="{Binding SwitchPageCommand}" CommandParameter="op_reg">
+              <Grid ColumnDefinitions="24,*">
+                <TextBlock Grid.Column="0" Text="🏥" FontSize="15" TextAlignment="Center" />
+                <TextBlock Grid.Column="1" Text="门诊挂号 EMPI" Margin="6,0,0,0" IsVisible="{Binding !IsSidebarCollapsed}" />
+              </Grid>
+            </Button>
+
+            <Button Classes="his-nav" Classes.active="{Binding IsBillingPage}" Command="{Binding SwitchPageCommand}" CommandParameter="billing">
+              <Grid ColumnDefinitions="24,*,Auto">
+                <TextBlock Grid.Column="0" Text="💳" FontSize="15" TextAlignment="Center" />
+                <TextBlock Grid.Column="1" Text="收费红冲日结" Margin="6,0,0,0" IsVisible="{Binding !IsSidebarCollapsed}" />
+                <Border Grid.Column="2" Classes="pill-amber" IsVisible="{Binding !IsSidebarCollapsed}">
+                  <TextBlock Text="{Binding PendingPayCount}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource HisStateWarningBrush}" />
+                </Border>
+              </Grid>
+            </Button>
+
+            <Button Classes="his-nav" Classes.active="{Binding IsPharmacyPage}" Command="{Binding SwitchPageCommand}" CommandParameter="pharmacy">
+              <Grid ColumnDefinitions="24,*,Auto">
+                <TextBlock Grid.Column="0" Text="💊" FontSize="15" TextAlignment="Center" />
+                <TextBlock Grid.Column="1" Text="门诊药房 FEFO" Margin="6,0,0,0" IsVisible="{Binding !IsSidebarCollapsed}" />
+                <Border Grid.Column="2" Classes="pill-teal" IsVisible="{Binding !IsSidebarCollapsed}">
+                  <TextBlock Text="{Binding PendingDispenseCount}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource HisBrandAccentBrush}" />
+                </Border>
+              </Grid>
+            </Button>
+
+            <TextBlock Text="安全与基础底座" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource HisTextTertiaryBrush}"
+                       Margin="10,14,0,4" IsVisible="{Binding !IsSidebarCollapsed}" />
+
+            <Button Classes="his-nav" Classes.active="{Binding IsDictPage}" Command="{Binding SwitchPageCommand}" CommandParameter="dict">
+              <Grid ColumnDefinitions="24,*">
+                <TextBlock Grid.Column="0" Text="📚" FontSize="15" TextAlignment="Center" />
+                <TextBlock Grid.Column="1" Text="全院统一字典" Margin="6,0,0,0" IsVisible="{Binding !IsSidebarCollapsed}" />
+              </Grid>
+            </Button>
+
+            <Button Classes="his-nav" Classes.active="{Binding IsPkiPage}" Command="{Binding SwitchPageCommand}" CommandParameter="pki">
+              <Grid ColumnDefinitions="24,*">
+                <TextBlock Grid.Column="0" Text="🔐" FontSize="15" TextAlignment="Center" />
+                <TextBlock Grid.Column="1" Text="SM2 电子签名" Margin="6,0,0,0" IsVisible="{Binding !IsSidebarCollapsed}" />
+              </Grid>
+            </Button>
+
+            <Button Classes="his-nav" Classes.active="{Binding IsAuditPage}" Command="{Binding SwitchPageCommand}" CommandParameter="audit">
+              <Grid ColumnDefinitions="24,*">
+                <TextBlock Grid.Column="0" Text="🛡️" FontSize="15" TextAlignment="Center" />
+                <TextBlock Grid.Column="1" Text="等保安全审计" Margin="6,0,0,0" IsVisible="{Binding !IsSidebarCollapsed}" />
+              </Grid>
+            </Button>
+          </StackPanel>
+        </DockPanel>
+      </Border>
+
+      <!-- 右侧：顶部多标签条 + 工作区 -->
+      <Grid Grid.Column="1" RowDefinitions="36,*">
+        <Border Grid.Row="0" Background="{DynamicResource HisBgCanvasBrush}"
+                BorderBrush="{DynamicResource HisBorderBrush}" BorderThickness="0,0,0,1" Padding="12,6,12,0">
+          <StackPanel Orientation="Horizontal" Spacing="4">
+            <Button Classes="his-tab" Classes.active="{Binding IsOpDoctorPage}" Content="🩺 门诊医生站" Command="{Binding SwitchPageCommand}" CommandParameter="op_doctor" />
+            <Button Classes="his-tab" Classes.active="{Binding IsOpRegPage}" Content="🏥 门诊挂号 EMPI" Command="{Binding SwitchPageCommand}" CommandParameter="op_reg" />
+            <Button Classes="his-tab" Classes.active="{Binding IsBillingPage}" Content="💳 收费与日结" Command="{Binding SwitchPageCommand}" CommandParameter="billing" />
+            <Button Classes="his-tab" Classes.active="{Binding IsPharmacyPage}" Content="💊 药房 FEFO" Command="{Binding SwitchPageCommand}" CommandParameter="pharmacy" />
+            <Button Classes="his-tab" Classes.active="{Binding IsAuditPage}" Content="🛡️ 等保审计" Command="{Binding SwitchPageCommand}" CommandParameter="audit" />
+          </StackPanel>
+        </Border>
+
+        <!-- ========== 工作站 1：三栏式门诊医生站 (1:1 复刻原型) ========== -->
+        <Grid Grid.Row="1" ColumnDefinitions="248,*,284" IsVisible="{Binding IsOpDoctorPage}">
+          <!-- 左栏：候诊队列 -->
+          <Border Grid.Column="0" Background="{DynamicResource HisBgSurfaceBrush}"
+                  BorderBrush="{DynamicResource HisBorderBrush}" BorderThickness="0,0,1,0">
+            <DockPanel>
+              <Border DockPanel.Dock="Top" Padding="10" BorderBrush="{DynamicResource HisBorderBrush}" BorderThickness="0,0,0,1">
+                <DockPanel>
+                  <Button DockPanel.Dock="Right" Content="刷新" Command="{Binding LoadDoctorQueueCommand}" Height="26" Padding="8,0" FontSize="12" />
+                  <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                    <TextBlock Text="候诊队列" FontWeight="Bold" />
+                    <Border Classes="pill-blue">
+                      <TextBlock Text="{Binding WaitingQueueCount, StringFormat='待诊 {0}'}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource HisBrandPrimaryBrush}" />
+                    </Border>
+                  </StackPanel>
+                </DockPanel>
+              </Border>
+              <Border DockPanel.Dock="Bottom" Padding="10" BorderBrush="{DynamicResource HisBorderBrush}" BorderThickness="0,1,0,0">
+                <Grid ColumnDefinitions="*,Auto">
+                  <Button Grid.Column="0" Content="F9 叫下一位" Command="{Binding CallNextPatientCommand}" Classes="Primary"
+                          HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Margin="0,0,6,0" />
+                  <Button Grid.Column="1" Content="叫号" Command="{Binding CallPatientCommand}" />
+                </Grid>
+              </Border>
+              <ListBox ItemsSource="{Binding DoctorQueue}" SelectedItem="{Binding SelectedConsultVisit}" Padding="6">
+                <ListBox.ItemTemplate>
+                  <DataTemplate>
+                    <Border Padding="4,4">
+                      <StackPanel Spacing="3">
+                        <Grid ColumnDefinitions="*,Auto">
+                          <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6">
+                            <TextBlock Text="{Binding QueueNo, StringFormat='{}{0:D2}'}" FontFamily="Consolas" FontWeight="Bold" Foreground="{DynamicResource HisBrandPrimaryBrush}" />
+                            <TextBlock Text="{Binding PatientName}" FontWeight="Bold" />
+                          </StackPanel>
+                          <Border Grid.Column="1" Classes="pill-teal">
+                            <TextBlock Text="{Binding StatusText}" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource HisBrandAccentBrush}" />
+                          </Border>
+                        </Grid>
+                        <TextBlock Text="{Binding DeptName}" FontSize="11.5" Foreground="{DynamicResource HisTextSecondaryBrush}" />
+                        <TextBlock Text="{Binding AllergySummary, StringFormat='⚠ {0}'}" FontSize="11" FontWeight="Bold"
+                                   Foreground="{DynamicResource HisStateDangerBrush}"
+                                   IsVisible="{Binding AllergySummary, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                      </StackPanel>
+                    </Border>
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+              </ListBox>
+            </DockPanel>
+          </Border>
+
+          <!-- 中栏：PatientBanner + 病历表单 + 处方表 + 操作栏 -->
+          <Grid Grid.Column="1" RowDefinitions="Auto,*,48" Background="{DynamicResource HisBgCanvasBrush}">
+            <!-- 固定 PatientBanner -->
+            <Border Grid.Row="0" Background="{DynamicResource HisBgSurfaceBrush}"
+                    BorderBrush="{DynamicResource HisBorderBrush}" BorderThickness="0,0,0,1" Padding="16,10">
+              <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="14" VerticalAlignment="Center">
+                  <TextBlock Text="血压 138/86 mmHg" FontSize="12" Foreground="{DynamicResource HisTextSecondaryBrush}" />
+                  <TextBlock Text="心率 76 次/分" FontSize="12" Foreground="{DynamicResource HisTextSecondaryBrush}" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                  <TextBlock Text="{Binding SelectedConsultVisit.PatientName, FallbackValue='请在左侧选择患者'}" FontSize="17" FontWeight="Bold" />
+                  <TextBlock Text="{Binding SelectedConsultVisit.VisitNo}" FontFamily="Consolas" FontSize="12" Foreground="{DynamicResource HisTextSecondaryBrush}" VerticalAlignment="Center" />
+                  <Border Classes="pill-blue" IsVisible="{Binding SelectedConsultVisit, Converter={x:Static ObjectConverters.IsNotNull}}">
+                    <TextBlock Text="{Binding SelectedConsultVisit.CampusName}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource HisBrandPrimaryBrush}" />
+                  </Border>
+                  <Border Classes="pill-allergy" IsVisible="{Binding SelectedConsultVisit.AllergySummary, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                    <TextBlock Text="{Binding SelectedConsultVisit.AllergySummary, StringFormat='⚠ {0}'}" Foreground="White" FontSize="11.5" FontWeight="Bold" />
+                  </Border>
+                </StackPanel>
+              </DockPanel>
+            </Border>
+
+            <!-- 主内容滚动区 -->
+            <ScrollViewer Grid.Row="1" Padding="14,14">
+              <StackPanel Spacing="12">
+                <!-- 病历卡片 -->
+                <Border Classes="his-card" Padding="14">
+                  <StackPanel Spacing="10">
+                    <DockPanel>
+                      <Border DockPanel.Dock="Right" Classes="pill-teal">
+                        <TextBlock Text="WS 445 结构化 · 冠心病复诊模板" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource HisBrandAccentBrush}" />
+                      </Border>
+                      <TextBlock Text="门诊病历摘要" FontSize="13.5" FontWeight="Bold" VerticalAlignment="Center" />
+                    </DockPanel>
+                    <Grid ColumnDefinitions="76,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="8">
+                      <TextBlock Grid.Row="0" Grid.Column="0" Text="主诉" FontWeight="SemiBold" Foreground="{DynamicResource HisTextSecondaryBrush}" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="0,0,10,0" />
+                      <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding ConsultChiefComplaint}" />
+
+                      <TextBlock Grid.Row="1" Grid.Column="0" Text="现病史" FontWeight="SemiBold" Foreground="{DynamicResource HisTextSecondaryBrush}" VerticalAlignment="Top" HorizontalAlignment="Right" Margin="0,8,10,0" />
+                      <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding ConsultHpi}" AcceptsReturn="True" Height="56" TextWrapping="Wrap" />
+
+                      <TextBlock Grid.Row="2" Grid.Column="0" Text="临床诊断" FontWeight="SemiBold" Foreground="{DynamicResource HisTextSecondaryBrush}" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="0,0,10,0" />
+                      <Grid Grid.Row="2" Grid.Column="1" ColumnDefinitions="130,*">
+                        <TextBox Grid.Column="0" Text="{Binding ConsultDiagCode}" Margin="0,0,8,0" PlaceholderText="ICD-10" />
+                        <TextBox Grid.Column="1" Text="{Binding ConsultDiagName}" PlaceholderText="主诊断名称" />
+                      </Grid>
+                    </Grid>
+                  </StackPanel>
+                </Border>
+
+                <!-- 处方卡片 -->
+                <Border Classes="his-card" Padding="14">
+                  <StackPanel Spacing="10">
+                    <DockPanel>
+                      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6">
+                        <TextBox Width="150" PlaceholderText="拼音码(ASPL/AMXL)" Text="{Binding RxSearchKeyword}" />
+                        <Button Content="搜药" Command="{Binding SearchRxItemsCommand}" />
+                        <ComboBox ItemsSource="{Binding RxSearchResults}" SelectedItem="{Binding SelectedRxItem}" MinWidth="210">
+                          <ComboBox.ItemTemplate>
+                            <DataTemplate>
+                              <TextBlock>
+                                <Run Text="{Binding ItemName}" FontWeight="SemiBold" />
+                                <Run Text="{Binding UnitPrice, StringFormat=' ¥{0:F2}'}" />
+                              </TextBlock>
+                            </DataTemplate>
+                          </ComboBox.ItemTemplate>
+                        </ComboBox>
+                        <NumericUpDown Value="{Binding RxQuantity}" Minimum="1" Maximum="20" Width="88" />
+                        <Button Content="+ 加药" Command="{Binding AddDraftRxLineCommand}" Classes="Primary" />
+                      </StackPanel>
+                      <TextBlock Text="西药 / 中成药处方" FontSize="13.5" FontWeight="Bold" VerticalAlignment="Center" />
+                    </DockPanel>
+
+                    <Border BorderBrush="{DynamicResource HisBorderBrush}" BorderThickness="1" CornerRadius="6">
+                      <StackPanel>
+                        <Border Classes="his-table-header">
+                          <Grid ColumnDefinitions="*,130,65,85,100,50">
+                            <TextBlock Grid.Column="0" Text="药品名称 / 规格" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource HisTextSecondaryBrush}" />
+                            <TextBlock Grid.Column="1" Text="规格" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource HisTextSecondaryBrush}" />
+                            <TextBlock Grid.Column="2" Text="数量" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource HisTextSecondaryBrush}" />
+                            <TextBlock Grid.Column="3" Text="金额 (¥)" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource HisTextSecondaryBrush}" HorizontalAlignment="Right" />
+                            <TextBlock Grid.Column="4" Text="审查状态" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource HisTextSecondaryBrush}" HorizontalAlignment="Center" />
+                            <TextBlock Grid.Column="5" Text="" />
+                          </Grid>
+                        </Border>
+                        <ListBox ItemsSource="{Binding DraftRxLines}" MinHeight="120" Background="Transparent">
+                          <ListBox.ItemTemplate>
+                            <DataTemplate>
+                              <Grid ColumnDefinitions="*,130,65,85,100,50">
+                                <TextBlock Grid.Column="0" Text="{Binding ItemName}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="1" Text="{Binding Spec}" FontSize="12" Foreground="{DynamicResource HisTextSecondaryBrush}" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="2" Text="{Binding Quantity, StringFormat='× {0:0.##}'}" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="3" Text="{Binding Amount, StringFormat='¥ {0:F2}'}" FontWeight="Bold" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                <Border Grid.Column="4" Classes="pill-green" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                  <TextBlock Text="待审方" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource HisStateSuccessBrush}" />
+                                </Border>
+                                <Button Grid.Column="5" Content="删" Height="24" Padding="6,0" FontSize="11.5" HorizontalAlignment="Right"
+                                        Command="{Binding #RootWin.DataContext.RemoveDraftRxLineCommand}" CommandParameter="{Binding}" />
+                              </Grid>
+                            </DataTemplate>
+                          </ListBox.ItemTemplate>
+                        </ListBox>
+                      </StackPanel>
+                    </Border>
+                  </StackPanel>
+                </Border>
+              </StackPanel>
+            </ScrollViewer>
+
+            <!-- 底部 48px 操作栏 -->
+            <Border Grid.Row="2" Background="{DynamicResource HisBgSurfaceBrush}"
+                    BorderBrush="{DynamicResource HisBorderBrush}" BorderThickness="0,1,0,0" Padding="16,0">
+              <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                  <TextBlock Text="处方合计：" FontWeight="SemiBold" VerticalAlignment="Center" />
+                  <TextBlock Text="{Binding DraftRxTotal, StringFormat='¥ {0:F2}'}" FontSize="18" FontWeight="Bold"
+                             Foreground="{DynamicResource HisBrandPrimaryBrush}" VerticalAlignment="Center" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                  <Button Content="F5 合理用药审查 + SM2 签名提交" Command="{Binding SubmitConsultationCommand}" Classes="Primary" FontWeight="Bold" />
+                </StackPanel>
+              </DockPanel>
+            </Border>
+          </Grid>
+
+          <!-- 右栏：上下文辅助面板 (1:1 复刻原型) -->
+          <Border Grid.Column="2" Background="{DynamicResource HisBgSurfaceBrush}"
+                  BorderBrush="{DynamicResource HisBorderBrush}" BorderThickness="1,0,0,0" Padding="12">
+            <ScrollViewer>
+              <StackPanel Spacing="12">
+                <Border Classes="his-card" Padding="12">
+                  <StackPanel Spacing="8">
+                    <DockPanel>
+                      <Border DockPanel.Dock="Right" Classes="pill-red">
+                        <TextBlock Text="2 项异常" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource HisStateDangerBrush}" />
+                      </Border>
+                      <TextBlock Text="近期检验异常 (LIS)" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource HisTextSecondaryBrush}" VerticalAlignment="Center" />
+                    </DockPanel>
+                    <DockPanel>
+                      <TextBlock DockPanel.Dock="Right" Text="4.28 ↑ mmol/L" FontWeight="Bold" FontSize="12" Foreground="{DynamicResource HisStateDangerBrush}" />
+                      <TextBlock Text="低密度脂蛋白 LDL-C" FontSize="12" />
+                    </DockPanel>
+                    <DockPanel>
+                      <TextBlock DockPanel.Dock="Right" Text="0.012 ng/mL" FontWeight="Bold" FontSize="12" Foreground="{DynamicResource HisStateSuccessBrush}" />
+                      <TextBlock Text="超敏肌钙蛋白 hs-cTnI" FontSize="12" />
+                    </DockPanel>
+                    <DockPanel>
+                      <TextBlock DockPanel.Dock="Right" Text="6.85 ↑ mmol/L" FontWeight="Bold" FontSize="12" Foreground="{DynamicResource HisStateWarningBrush}" />
+                      <TextBlock Text="空腹血糖 GLU" FontSize="12" />
+                    </DockPanel>
+                  </StackPanel>
+                </Border>
+
+                <Border Classes="his-card" Padding="12">
+                  <StackPanel Spacing="8">
+                    <TextBlock Text="历次就诊记录（跨院区共享）" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource HisTextSecondaryBrush}" />
+                    <Border BorderBrush="{DynamicResource HisBorderBrush}" BorderThickness="0,0,0,1" Padding="0,0,0,8">
+                      <StackPanel Spacing="2">
+                        <TextBlock Text="2026-11-12 · 主院区心内科" FontSize="12" FontWeight="SemiBold" />
+                        <TextBlock Text="不稳定型心绞痛 · 门诊处方 3 味" FontSize="11.5" Foreground="{DynamicResource HisTextSecondaryBrush}" />
+                      </StackPanel>
+                    </Border>
+                    <StackPanel Spacing="2">
+                      <TextBlock Text="2026-08-20 · 东院区放射科" FontSize="12" FontWeight="SemiBold" />
+                      <TextBlock Text="冠状动脉 CTA：前降支近段中度狭窄" FontSize="11.5" Foreground="{DynamicResource HisTextSecondaryBrush}" />
+                    </StackPanel>
+                  </StackPanel>
+                </Border>
+
+                <Border Classes="his-card" Padding="12">
+                  <StackPanel Spacing="8">
+                    <TextBlock Text="常用协定处方 / 审方实测" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource HisTextSecondaryBrush}" />
+                    <Button Content="+ 冠心病二级预防组套" Command="{Binding QuickAddAspirinBundleCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" />
+                    <Button Command="{Binding QuickAddAmoxicillinTestCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+                      <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Grid.Column="0" Text="+ 测试阿莫西林过敏拦截" VerticalAlignment="Center" />
+                        <Border Grid.Column="1" Classes="pill-red">
+                          <TextBlock Text="触发拦截" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource HisStateDangerBrush}" />
+                        </Border>
+                      </Grid>
+                    </Button>
+                  </StackPanel>
+                </Border>
+              </StackPanel>
+            </ScrollViewer>
+          </Border>
+        </Grid>
+
+        <!-- ========== 工作站 2：门诊挂号与 EMPI ========== -->
+        <Grid Grid.Row="1" ColumnDefinitions="360,*" Margin="14" IsVisible="{Binding IsOpRegPage}">
+          <Border Grid.Column="0" Classes="his-card" Padding="14" Margin="0,0,12,0">
+            <DockPanel>
+              <StackPanel DockPanel.Dock="Top" Spacing="8" Margin="0,0,0,10">
+                <TextBlock Text="1. 快速建档 (EMPI + 结构化过敏)" FontWeight="Bold" Foreground="{DynamicResource HisBrandPrimaryBrush}" />
+                <Grid ColumnDefinitions="*,90">
+                  <TextBox Grid.Column="0" PlaceholderText="患者姓名 *" Text="{Binding NewPatientName}" Margin="0,0,6,0" />
+                  <ComboBox Grid.Column="1" SelectedIndex="{Binding NewPatientGenderIndex}">
+                    <ComboBoxItem Content="男" /><ComboBoxItem Content="女" />
+                  </ComboBox>
+                </Grid>
+                <TextBox PlaceholderText="手机号（自动脱敏存储）" Text="{Binding NewPatientPhone}" />
+                <Grid ColumnDefinitions="*,*">
+                  <TextBox Grid.Column="0" PlaceholderText="过敏组码(PENICILLIN)" Text="{Binding NewPatientAllergyCode}" Margin="0,0,6,0" />
+                  <TextBox Grid.Column="1" PlaceholderText="过敏名称(青霉素)" Text="{Binding NewPatientAllergyName}" />
+                </Grid>
+                <Button Content="+ 建档并选中" Command="{Binding CreatePatientCommand}" Classes="Primary" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+                <Separator Margin="0,4" />
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <TextBox Width="230" PlaceholderText="搜索患者姓名 / 病案号" Text="{Binding PatientSearchKeyword}" />
+                  <Button Content="搜索" Command="{Binding LoadOpRegDataCommand}" />
+                </StackPanel>
+              </StackPanel>
+              <ListBox ItemsSource="{Binding Patients}" SelectedItem="{Binding SelectedPatient}">
+                <ListBox.ItemTemplate>
+                  <DataTemplate>
+                    <StackPanel Spacing="2">
+                      <StackPanel Orientation="Horizontal" Spacing="6">
+                        <TextBlock Text="{Binding Name}" FontWeight="Bold" />
+                        <TextBlock Text="{Binding PatientNo}" FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource HisTextSecondaryBrush}" VerticalAlignment="Center" />
+                      </StackPanel>
+                      <TextBlock Text="{Binding AllergySummary, StringFormat='⚠ 过敏：{0}'}" FontSize="11" FontWeight="Bold"
+                                 Foreground="{DynamicResource HisStateDangerBrush}"
+                                 IsVisible="{Binding AllergySummary, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    </StackPanel>
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+              </ListBox>
+            </DockPanel>
+          </Border>
+
+          <Grid Grid.Column="1" RowDefinitions="Auto,*">
+            <Border Grid.Row="0" Classes="his-card" Padding="14" Margin="0,0,0,12">
+              <StackPanel Spacing="8">
+                <TextBlock Text="2. 选择一院多区今日排班并挂号" FontWeight="Bold" Foreground="{DynamicResource HisBrandPrimaryBrush}" />
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                  <ComboBox ItemsSource="{Binding TodaySchedules}" SelectedItem="{Binding SelectedSchedule}" MinWidth="380">
+                    <ComboBox.ItemTemplate>
+                      <DataTemplate>
+                        <TextBlock>
+                          <Run Text="{Binding CampusName}" FontWeight="Bold" />
+                          <Run Text=" · " />
+                          <Run Text="{Binding DeptName}" FontWeight="SemiBold" />
+                          <Run Text=" - " />
+                          <Run Text="{Binding DoctorName}" />
+                          <Run Text="{Binding RegFee, StringFormat=' (¥{0:F2})'}" />
+                          <Run Text="{Binding UsedQuota, StringFormat=' 已挂{0}'}" />
+                        </TextBlock>
+                      </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                  </ComboBox>
+                  <Button Content="确认挂号" Command="{Binding RegisterVisitCommand}" Classes="Primary" FontWeight="Bold" />
+                  <Button Content="刷新" Command="{Binding LoadOpRegDataCommand}" />
+                </StackPanel>
+              </StackPanel>
+            </Border>
+            <Border Grid.Row="1" Classes="his-card" Padding="12">
+              <DockPanel>
+                <TextBlock DockPanel.Dock="Top" Text="今日挂号记录（仅待诊可退号）" FontWeight="Bold" Margin="0,0,0,8" />
+                <ListBox ItemsSource="{Binding TodayVisits}">
+                  <ListBox.ItemTemplate>
+                    <DataTemplate>
+                      <Grid ColumnDefinitions="135,85,120,115,55,*,80">
+                        <TextBlock Grid.Column="0" Text="{Binding VisitNo}" FontFamily="Consolas" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="1" Text="{Binding PatientName}" FontWeight="Bold" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="2" Text="{Binding CampusName}" Foreground="{DynamicResource HisTextSecondaryBrush}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="3" Text="{Binding DeptName}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="4" Text="{Binding QueueNo, StringFormat='{}{0}号'}" Foreground="{DynamicResource HisBrandPrimaryBrush}" FontWeight="Bold" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="5" Text="{Binding StatusText}" VerticalAlignment="Center" />
+                        <Button Grid.Column="6" Content="退号" IsEnabled="{Binding CanCancel}" Command="{Binding #RootWin.DataContext.CancelVisitCommand}" CommandParameter="{Binding}" />
+                      </Grid>
+                    </DataTemplate>
+                  </ListBox.ItemTemplate>
+                </ListBox>
+              </DockPanel>
+            </Border>
+          </Grid>
+        </Grid>
+
+        <!-- ========== 工作站 3：收费、红冲与日结 ========== -->
+        <Grid Grid.Row="1" RowDefinitions="*,*" Margin="14" IsVisible="{Binding IsBillingPage}">
+          <Border Grid.Row="0" Classes="his-card" Padding="14" Margin="0,0,0,12">
+            <DockPanel>
+              <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                <TextBlock Text="待收费处方队列" FontWeight="Bold" VerticalAlignment="Center" />
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
+                  <Button Content="一键班次日结" Command="{Binding DailyCloseCommand}" Classes="Primary" />
+                  <Button Content="刷新" Command="{Binding LoadBillingDataCommand}" />
+                </StackPanel>
+              </DockPanel>
+              <ListBox ItemsSource="{Binding PendingPayPrescriptions}">
+                <ListBox.ItemTemplate>
+                  <DataTemplate>
+                    <Grid ColumnDefinitions="160,90,120,100,*,95">
+                      <TextBlock Grid.Column="0" Text="{Binding PrescNo}" FontFamily="Consolas" FontWeight="Bold" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="1" Text="{Binding PatientName}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="2" Text="{Binding DeptName}" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="3" Text="{Binding TotalAmount, StringFormat='¥ {0:F2}'}" FontWeight="Bold" Foreground="{DynamicResource HisBrandPrimaryBrush}" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="4" Text="{Binding CreatedAt, StringFormat='{}{0:HH:mm:ss}'}" Foreground="{DynamicResource HisTextSecondaryBrush}" VerticalAlignment="Center" />
+                      <Button Grid.Column="5" Content="收费结算" Classes="Primary" Command="{Binding #RootWin.DataContext.PayPrescriptionCommand}" CommandParameter="{Binding}" />
+                    </Grid>
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+              </ListBox>
+            </DockPanel>
+          </Border>
+          <Border Grid.Row="1" Classes="his-card" Padding="14">
+            <DockPanel>
+              <TextBlock DockPanel.Dock="Top" Text="结算与红冲流水（已发药处方须先到药房退药才可退费红冲）" FontWeight="Bold" Margin="0,0,0,8" />
+              <ListBox ItemsSource="{Binding TodaySettlements}">
+                <ListBox.ItemTemplate>
+                  <DataTemplate>
+                    <Grid ColumnDefinitions="160,90,100,90,*,95">
+                      <TextBlock Grid.Column="0" Text="{Binding SettleNo}" FontFamily="Consolas" FontWeight="SemiBold" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="1" Text="{Binding PatientName}" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="2" Text="{Binding TotalAmount, StringFormat='¥ {0:F2}'}" FontWeight="Bold" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="3" Text="{Binding RefundLabel}" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="4" Text="{Binding DailyCloseId, StringFormat='日结:{0}'}" Foreground="{DynamicResource HisTextSecondaryBrush}" VerticalAlignment="Center" />
+                      <Button Grid.Column="5" Content="退费红冲" IsEnabled="{Binding CanRefund}" Classes="Danger" Command="{Binding #RootWin.DataContext.RefundSettlementCommand}" CommandParameter="{Binding}" />
+                    </Grid>
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+              </ListBox>
+            </DockPanel>
+          </Border>
+        </Grid>
+
+        <!-- ========== 工作站 4：药房 FEFO ========== -->
+        <Grid Grid.Row="1" RowDefinitions="*,*,*" Margin="14" IsVisible="{Binding IsPharmacyPage}">
+          <Border Grid.Row="0" Classes="his-card" Padding="12" Margin="0,0,0,10">
+            <DockPanel>
+              <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                <TextBlock Text="待发药处方（按 FEFO 近效期先出扣减批次库存）" FontWeight="Bold" VerticalAlignment="Center" />
+                <Button DockPanel.Dock="Right" Content="刷新" Command="{Binding LoadPharmacyDataCommand}" />
+              </DockPanel>
+              <ListBox ItemsSource="{Binding PendingDispensePrescriptions}">
+                <ListBox.ItemTemplate>
+                  <DataTemplate>
+                    <Grid ColumnDefinitions="160,90,110,100,*,95">
+                      <TextBlock Grid.Column="0" Text="{Binding PrescNo}" FontFamily="Consolas" FontWeight="Bold" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="1" Text="{Binding PatientName}" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="2" Text="{Binding DoctorName}" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="3" Text="{Binding TotalAmount, StringFormat='¥ {0:F2}'}" FontWeight="Bold" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="4" Text="{Binding StatusText}" VerticalAlignment="Center" />
+                      <Button Grid.Column="5" Content="FEFO发药" Classes="Primary" Command="{Binding #RootWin.DataContext.DispensePrescriptionCommand}" CommandParameter="{Binding}" />
+                    </Grid>
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+              </ListBox>
+            </DockPanel>
+          </Border>
+          <Border Grid.Row="1" Classes="his-card" Padding="12" Margin="0,0,0,10">
+            <DockPanel>
+              <TextBlock DockPanel.Dock="Top" Text="已发药处方（支持患者退药入库）" FontWeight="Bold" Margin="0,0,0,6" />
+              <ListBox ItemsSource="{Binding DispensedPrescriptions}">
+                <ListBox.ItemTemplate>
+                  <DataTemplate>
+                    <Grid ColumnDefinitions="160,90,110,100,*,95">
+                      <TextBlock Grid.Column="0" Text="{Binding PrescNo}" FontFamily="Consolas" FontWeight="SemiBold" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="1" Text="{Binding PatientName}" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="2" Text="{Binding DoctorName}" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="3" Text="{Binding TotalAmount, StringFormat='¥ {0:F2}'}" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="4" Text="已发药" Foreground="{DynamicResource HisStateSuccessBrush}" VerticalAlignment="Center" />
+                      <Button Grid.Column="5" Content="退药入库" Command="{Binding #RootWin.DataContext.ReturnPrescriptionDrugsCommand}" CommandParameter="{Binding}" />
+                    </Grid>
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+              </ListBox>
+            </DockPanel>
+          </Border>
+          <Border Grid.Row="2" Classes="his-card" Padding="12">
+            <DockPanel>
+              <TextBlock DockPanel.Dock="Top" Text="药房实时批次库存（按有效期升序排列 — FEFO）" FontWeight="Bold" Margin="0,0,0,6" />
+              <ListBox ItemsSource="{Binding StockBatches}">
+                <ListBox.ItemTemplate>
+                  <DataTemplate>
+                    <Grid ColumnDefinitions="140,*,110,110,90">
+                      <TextBlock Grid.Column="0" Text="{Binding WarehouseName}" Foreground="{DynamicResource HisTextSecondaryBrush}" />
+                      <TextBlock Grid.Column="1" Text="{Binding DrugName}" FontWeight="SemiBold" />
+                      <TextBlock Grid.Column="2" Text="{Binding BatchNo}" FontFamily="Consolas" />
+                      <TextBlock Grid.Column="3" Text="{Binding ExpireDate, StringFormat='效期:{0:yyyy-MM-dd}'}" Foreground="{DynamicResource HisStateWarningBrush}" />
+                      <TextBlock Grid.Column="4" Text="{Binding QtyAvailable, StringFormat='可用:{0:0.##}'}" FontWeight="Bold" HorizontalAlignment="Right" />
+                    </Grid>
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+              </ListBox>
+            </DockPanel>
+          </Border>
+        </Grid>
+
+        <!-- ========== 工作站 5：字典中心 ========== -->
+        <Grid Grid.Row="1" RowDefinitions="Auto,*" Margin="14" IsVisible="{Binding IsDictPage}">
+          <Border Grid.Row="0" Classes="his-card" Padding="14" Margin="0,0,0,12">
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <TextBox Width="360" PlaceholderText="输入项目名称 / 拼音码（如 ASPL / XBCT / UDI）" Text="{Binding SearchKeyword}" />
+              <Button Content="检索字典" Command="{Binding SearchChargeItemsCommand}" Classes="Primary" />
+            </StackPanel>
+          </Border>
+          <Border Grid.Row="1" Classes="his-card" Padding="8">
+            <ListBox ItemsSource="{Binding ChargeItems}">
+              <ListBox.ItemTemplate>
+                <DataTemplate>
+                  <Grid ColumnDefinitions="90,*,150,130,60,90">
+                    <TextBlock Grid.Column="0" Text="{Binding ItemCode}" FontFamily="Consolas" FontWeight="Bold" Foreground="{DynamicResource HisBrandPrimaryBrush}" />
+                    <TextBlock Grid.Column="1" Text="{Binding ItemName}" FontWeight="SemiBold" />
+                    <TextBlock Grid.Column="2" Text="{Binding MedicareStdCode, StringFormat='医保码:{0}'}" FontSize="11" Foreground="{DynamicResource HisTextSecondaryBrush}" />
+                    <TextBlock Grid.Column="3" Text="{Binding Spec}" Foreground="{DynamicResource HisTextSecondaryBrush}" />
+                    <TextBlock Grid.Column="4" Text="{Binding Unit}" />
+                    <TextBlock Grid.Column="5" Text="{Binding UnitPrice, StringFormat='¥ {0:F2}'}" HorizontalAlignment="Right" FontWeight="Bold" />
+                  </Grid>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+          </Border>
+        </Grid>
+
+        <!-- ========== 工作站 6：SM2 电子签名 ========== -->
+        <Border Grid.Row="1" Classes="his-card" Margin="14" Padding="20" IsVisible="{Binding IsPkiPage}">
+          <StackPanel Spacing="12" MaxWidth="760" HorizontalAlignment="Left">
+            <TextBlock Text="自建国密 SM2-PKI 电子签名与验签测试台" FontSize="17" FontWeight="Bold" />
+            <TextBox Text="{Binding PkiPlainText}" AcceptsReturn="True" Height="110" TextWrapping="Wrap" />
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <Button Content="执行 SM2 签名并落库存证" Command="{Binding SignPkiDemoCommand}" Classes="Primary" />
+              <Button Content="执行 SM2 + SM3 验签" Command="{Binding VerifyPkiDemoCommand}" />
+            </StackPanel>
+            <Border Background="{DynamicResource HisBgSubtleBrush}" BorderBrush="{DynamicResource HisBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="14">
+              <TextBlock Text="{Binding PkiResultText}" TextWrapping="Wrap" FontFamily="Consolas" FontSize="12.5" />
+            </Border>
+          </StackPanel>
+        </Border>
+
+        <!-- ========== 工作站 7：等保安全审计 ========== -->
+        <Grid Grid.Row="1" RowDefinitions="Auto,*" Margin="14" IsVisible="{Binding IsAuditPage}">
+          <Border Grid.Row="0" Classes="his-card" Padding="14" Margin="0,0,0,12">
+            <DockPanel>
+              <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
+                <Button Content="校验 SM3 哈希链完整性" Command="{Binding VerifyAuditChainCommand}" Classes="Primary" />
+                <Button Content="刷新" Command="{Binding LoadAuditLogsCommand}" />
+              </StackPanel>
+              <TextBlock Text="{Binding AuditVerifySummary}" VerticalAlignment="Center" FontWeight="SemiBold" />
+            </DockPanel>
+          </Border>
+          <Border Grid.Row="1" Classes="his-card" Padding="8">
+            <ListBox ItemsSource="{Binding AuditLogs}">
+              <ListBox.ItemTemplate>
+                <DataTemplate>
+                  <Grid ColumnDefinitions="170,130,100,*,140">
+                    <TextBlock Grid.Column="0" Text="{Binding ActionType}" FontWeight="Bold" Foreground="{DynamicResource HisBrandPrimaryBrush}" />
+                    <TextBlock Grid.Column="1" Text="{Binding TargetTable}" Foreground="{DynamicResource HisTextSecondaryBrush}" />
+                    <TextBlock Grid.Column="2" Text="{Binding StaffId, StringFormat='员工:{0}'}" />
+                    <TextBlock Grid.Column="3" Text="{Binding RecordHash}" FontFamily="Consolas" FontSize="11" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource HisTextSecondaryBrush}" />
+                    <TextBlock Grid.Column="4" Text="{Binding CreatedAt, StringFormat='{}{0:MM-dd HH:mm:ss}'}" HorizontalAlignment="Right" />
+                  </Grid>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+          </Border>
+        </Grid>
+      </Grid>
+    </Grid>
+
+    <!-- ================= 底部专业状态栏 28px (1:1 对齐原型) ================= -->
+    <Border Grid.Row="2" Background="{DynamicResource HisBgSurfaceBrush}"
+            BorderBrush="{DynamicResource HisBorderBrush}" BorderThickness="0,1,0,0" Padding="14,0">
+      <Grid ColumnDefinitions="Auto,*,Auto">
+        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="14" VerticalAlignment="Center">
+          <StackPanel Orientation="Horizontal" Spacing="5">
+            <Ellipse Width="7" Height="7" Fill="{DynamicResource HisStateSuccessBrush}" VerticalAlignment="Center" />
+            <TextBlock Text="已连接 PG / SignalR" FontSize="11.5" Foreground="{DynamicResource HisTextTertiaryBrush}" />
+          </StackPanel>
+          <TextBlock Text="读卡器 ✓" FontSize="11.5" Foreground="{DynamicResource HisTextTertiaryBrush}" />
+          <TextBlock Text="打印机 ✓" FontSize="11.5" Foreground="{DynamicResource HisTextTertiaryBrush}" />
+          <TextBlock Text="国密 UKey ✓" FontSize="11.5" Foreground="{DynamicResource HisTextTertiaryBrush}" />
+        </StackPanel>
+        <TextBlock Grid.Column="1" Text="{Binding StatusMessage}" FontSize="11.5"
+                   Foreground="{DynamicResource HisTextSecondaryBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+          <TextBlock Text="{Binding PermSummaryText}" FontSize="11.5" Foreground="{DynamicResource HisBrandAccentBrush}" IsVisible="{Binding IsLoggedIn}" />
+          <TextBlock Text="澄心 HIS v2.1.0" FontSize="11.5" Foreground="{DynamicResource HisTextTertiaryBrush}" />
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <!-- ================= Ctrl+K 全局命令面板 ================= -->
+    <Border Grid.Row="0" Grid.RowSpan="3" Background="#880F172A" IsVisible="{Binding IsCmdPaletteOpen}">
+      <Border Classes="his-card" Width="480" VerticalAlignment="Top" Margin="0,90,0,0" Padding="0">
+        <StackPanel>
+          <Border Padding="12,10" BorderBrush="{DynamicResource HisBorderBrush}" BorderThickness="0,0,0,1">
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBox Grid.Column="0" Text="{Binding CmdSearchText}" PlaceholderText="输入工作站或操作名称（Esc 关闭）…" BorderThickness="0" Background="Transparent" />
+              <Button Grid.Column="1" Content="Esc" Command="{Binding CloseCmdPaletteCommand}" Height="26" Padding="8,0" FontSize="11" />
+            </Grid>
+          </Border>
+          <ListBox ItemsSource="{Binding FilteredCommands}" MaxHeight="300" Padding="6">
+            <ListBox.ItemTemplate>
+              <DataTemplate>
+                <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Background="Transparent" BorderThickness="0"
+                        Command="{Binding #RootWin.DataContext.ExecuteCmdPaletteItemCommand}" CommandParameter="{Binding}">
+                  <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Grid.Column="0" Text="{Binding Title}" VerticalAlignment="Center" />
+                    <Border Grid.Column="1" Classes="pill-blue">
+                      <TextBlock Text="{Binding Hint}" FontSize="10.5" Foreground="{DynamicResource HisBrandPrimaryBrush}" />
+                    </Border>
+                  </Grid>
+                </Button>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </StackPanel>
+      </Border>
+    </Border>
+
+    <!-- ================= 危急值强弹窗 ================= -->
+    <Border Grid.Row="0" Grid.RowSpan="3" Background="#880F172A" IsVisible="{Binding IsCriticalModalOpen}">
+      <Border Classes="his-card" Width="500" Padding="24" BorderBrush="{DynamicResource HisStateDangerBrush}" BorderThickness="2"
+              HorizontalAlignment="Center" VerticalAlignment="Center">
+        <StackPanel Spacing="12">
+          <TextBlock Text="⚠ 检验危急值强提醒（LIS → 临床闭环）" FontSize="17" FontWeight="Bold" Foreground="{DynamicResource HisStateDangerBrush}" />
+          <Border Background="{DynamicResource HisCriticalBgBrush}" CornerRadius="8" Padding="12">
+            <StackPanel Spacing="4">
+              <TextBlock FontWeight="Bold" Text="{Binding SelectedCriticalAlert.PatientName, StringFormat='患者：{0}'}" />
+              <TextBlock FontWeight="Bold" Foreground="{DynamicResource HisStateDangerBrush}" Text="{Binding SelectedCriticalAlert.ResultValue, StringFormat='危急结果：{0}'}" />
+              <TextBlock TextWrapping="Wrap" FontSize="12" Text="{Binding SelectedCriticalAlert.AlertDesc}" />
+            </StackPanel>
+          </Border>
+          <TextBox Text="{Binding CriticalHandleNote}" AcceptsReturn="True" Height="80" TextWrapping="Wrap" PlaceholderText="请输入具体处置措施与复查医嘱..." />
+          <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10">
+            <Button Content="稍后处理" Command="{Binding CloseCriticalModalCommand}" />
+            <Button Content="确认处置并闭环" Command="{Binding ConfirmHandleCriticalCommand}" Classes="Danger" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+    </Border>
+
+    <!-- ================= 合理用药拦截弹框 ================= -->
+    <Border Grid.Row="0" Grid.RowSpan="3" Background="#880F172A" IsVisible="{Binding IsAlertModalOpen}">
+      <Border Classes="his-card" Width="480" Padding="24" BorderBrush="{DynamicResource HisStateDangerBrush}" BorderThickness="2"
+              HorizontalAlignment="Center" VerticalAlignment="Center">
+        <StackPanel Spacing="14">
+          <TextBlock Text="{Binding AlertModalTitle}" FontSize="17" FontWeight="Bold" Foreground="{DynamicResource HisStateDangerBrush}" />
+          <TextBlock Text="{Binding AlertModalMessage}" TextWrapping="Wrap" LineHeight="22" />
+          <Button Content="我知道了" Command="{Binding CloseAlertModalCommand}" Classes="Primary" HorizontalAlignment="Right" />
+        </StackPanel>
+      </Border>
+    </Border>
+  </Grid>
+</Window>

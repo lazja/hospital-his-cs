@@ -1,0 +1,105 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- 卡片容器 -->
+  <Style Selector="Border.his-card">
+    <Setter Property="Background" Value="{DynamicResource HisBgSurfaceBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource HisBorderBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="10" />
+    <Setter Property="BoxShadow" Value="0 1 3 0 #0D0F172A" />
+  </Style>
+
+  <!-- 表格表头行 -->
+  <Style Selector="Border.his-table-header">
+    <Setter Property="Background" Value="{DynamicResource HisBgSubtleBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource HisBorderBrush}" />
+    <Setter Property="BorderThickness" Value="0,0,0,1" />
+    <Setter Property="Padding" Value="12,8" />
+    <Setter Property="CornerRadius" Value="6,6,0,0" />
+  </Style>
+
+  <!-- 左侧导航项 -->
+  <Style Selector="Button.his-nav">
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="6" />
+    <Setter Property="Padding" Value="10,8" />
+    <Setter Property="Foreground" Value="{DynamicResource HisTextSecondaryBrush}" />
+    <Setter Property="FontWeight" Value="Medium" />
+    <Setter Property="FontSize" Value="13" />
+  </Style>
+  <Style Selector="Button.his-nav:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource HisBgHoverBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource HisTextPrimaryBrush}" />
+  </Style>
+  <Style Selector="Button.his-nav.active">
+    <Setter Property="Background" Value="{DynamicResource HisBrandPrimarySoftBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource HisBrandPrimaryBrush}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="BorderBrush" Value="{DynamicResource HisBrandPrimaryBrush}" />
+    <Setter Property="BorderThickness" Value="3,0,0,0" />
+  </Style>
+
+  <!-- 顶部多标签条按钮 -->
+  <Style Selector="Button.his-tab">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="1,1,1,0" />
+    <Setter Property="CornerRadius" Value="8,8,0,0" />
+    <Setter Property="Padding" Value="14,6" />
+    <Setter Property="FontSize" Value="12.5" />
+    <Setter Property="Foreground" Value="{DynamicResource HisTextSecondaryBrush}" />
+  </Style>
+  <Style Selector="Button.his-tab.active">
+    <Setter Property="Background" Value="{DynamicResource HisBgSurfaceBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource HisBorderBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource HisBrandPrimaryBrush}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+
+  <!-- 胶囊徽标 -->
+  <Style Selector="Border.pill-blue">
+    <Setter Property="Background" Value="{DynamicResource HisBrandPrimarySoftBrush}" />
+    <Setter Property="CornerRadius" Value="999" />
+    <Setter Property="Padding" Value="8,2" />
+  </Style>
+  <Style Selector="Border.pill-teal">
+    <Setter Property="Background" Value="{DynamicResource HisBrandAccentSoftBrush}" />
+    <Setter Property="CornerRadius" Value="999" />
+    <Setter Property="Padding" Value="8,2" />
+  </Style>
+  <Style Selector="Border.pill-green">
+    <Setter Property="Background" Value="{DynamicResource HisStateSuccessSoftBrush}" />
+    <Setter Property="CornerRadius" Value="999" />
+    <Setter Property="Padding" Value="8,2" />
+  </Style>
+  <Style Selector="Border.pill-amber">
+    <Setter Property="Background" Value="{DynamicResource HisStateWarningSoftBrush}" />
+    <Setter Property="CornerRadius" Value="999" />
+    <Setter Property="Padding" Value="8,2" />
+  </Style>
+  <Style Selector="Border.pill-red">
+    <Setter Property="Background" Value="{DynamicResource HisStateDangerSoftBrush}" />
+    <Setter Property="CornerRadius" Value="999" />
+    <Setter Property="Padding" Value="8,2" />
+  </Style>
+  <Style Selector="Border.pill-allergy">
+    <Setter Property="Background" Value="#DC2626" />
+    <Setter Property="CornerRadius" Value="999" />
+    <Setter Property="Padding" Value="9,3" />
+  </Style>
+
+  <!-- 顶栏搜索命令框按钮 -->
+  <Style Selector="Button.cmd-trigger">
+    <Setter Property="Background" Value="{DynamicResource HisBgSubtleBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource HisBorderBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="6" />
+    <Setter Property="Padding" Value="10,5" />
+    <Setter Property="Height" Value="32" />
+    <Setter Property="Width" Value="280" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+  </Style>
+</Styles>

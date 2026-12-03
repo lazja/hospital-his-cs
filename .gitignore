@@ -1,0 +1,24 @@
+# .NET 编译产物与 IDE
+bin/
+obj/
+publish/
+.vs/
+.idea/
+*.user
+*.suo
+*.log
+crash.log
+
+# 本地敏感配置与环境变量（不提交到 Git）
+.env
+appsettings.Development.json
+appsettings.Production.json
+appsettings.Local.json
+
+# Node.js / EmrWeb
+node_modules/
+src/EmrWeb/dist/
+
+# 系统文件
+.DS_Store
+Thumbs.db

@@ -1,0 +1,76 @@
+services:
+  his-postgres:
+    image: postgres:18-alpine
+    container_name: his-platform-pg
+    restart: unless-stopped
+    security_opt:
+      - seccomp:unconfined
+    environment:
+      TZ: Asia/Shanghai
+      POSTGRES_DB: ${POSTGRES_DB:-his_db}
+      POSTGRES_USER: ${POSTGRES_USER:-his_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-CHANGE_ME_PG_PASSWORD}
+    ports:
+      - "5432:5432"
+    volumes:
+      - his_pg18_data:/var/lib/postgresql
+      - ./init:/docker-entrypoint-initdb.d:ro
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-his_admin} -d ${POSTGRES_DB:-his_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  his-redis:
+    image: valkey/valkey:8-alpine
+    container_name: his-platform-redis
+    restart: unless-stopped
+    environment:
+      TZ: Asia/Shanghai
+    command:
+      - valkey-server
+      - --requirepass
+      - ${REDIS_PASSWORD:-CHANGE_ME_REDIS_PASSWORD}
+      - --maxmemory
+      - 128mb
+      - --maxmemory-policy
+      - allkeys-lru
+      - --appendonly
+      - "yes"
+    ports:
+      - "6379:6379"
+    volumes:
+      - his_valkey_data:/data
+    mem_limit: 192m
+    healthcheck:
+      test: ["CMD", "valkey-cli", "-a", "${REDIS_PASSWORD:-CHANGE_ME_REDIS_PASSWORD}", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  his-api:
+    build:
+      context: .
+      dockerfile: src/Server/His.Server.Host/Dockerfile
+    container_name: his-platform-api
+    restart: unless-stopped
+    security_opt:
+      - seccomp:unconfined
+    depends_on:
+      his-postgres:
+        condition: service_healthy
+      his-redis:
+        condition: service_healthy
+    environment:
+      TZ: Asia/Shanghai
+      Database__DbType: PostgreSQL
+      Database__ConnectionString: "Host=his-postgres;Port=5432;Database=${POSTGRES_DB:-his_db};Username=${POSTGRES_USER:-his_admin};Password=${POSTGRES_PASSWORD:-CHANGE_ME_PG_PASSWORD};Timezone=Asia/Shanghai"
+      Jwt__SecretKey: "${JWT_SECRET_KEY:-CHANGE_ME_TO_A_LONG_RANDOM_SECRET_KEY_AT_LEAST_32_CHARS}"
+    ports:
+      - "5080:5080"
+    mem_limit: 512m
+
+volumes:
+  his_pg18_data:
+  his_valkey_data:
